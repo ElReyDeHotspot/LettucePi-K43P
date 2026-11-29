@@ -1,0 +1,20 @@
+{
+  "artifact_sha256": "3ecdada8828e57377ce7afa13231f997dd8372b31a9f432a3d4020d20e8ecefc",
+  "artifact_size": 29491200,
+  "source_commit": "3a4963b",
+  "version": "25.12",
+  "build": "20261129202503",
+  "kernel": "6.12.85",
+  "signed_revision_zero_app_baseline_verified_with_image_public_key": true,
+  "new_images_flashed": false,
+  "settings_preserved_during_device_checks": true,
+  "image_layout_and_32MiB_limit": true,
+  "vendor_sensitive_paths_preserved": true,
+  "captured_kernel_and_both_profile_reconstructions_verified": true,
+  "packed_payload_and_rpc_permissions": true,
+  "quick_start_skip_fixture_passed": true,
+  "updater_resource_and_failure_recovery_fixtures_passed": true,
+  "stock_device_sysupgrade_test": "not run: K43P full BIN uses its board-specific UBI validation; offline image/kernel checks completed",
+  "excluded_uncommitted_changes": "Pre-existing LED/UI/rootfs-staging edits were excluded.",
+  "validation_scope": "Local image checks and existing-device overlay tests; new full image not flashed or boot-tested."
+}

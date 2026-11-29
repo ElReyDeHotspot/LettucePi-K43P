@@ -1,11 +1,11 @@
 {
   "family": "Immortal-Chester-25",
   "version": "25.12",
-  "built": "2026-11-27T15:54Z",
-  "build": "20261127155405",
-  "bin": "66",
-  "sha256": "10990ee996ae219be9a044120c2a87cfdf4c935b58cd0cee0c573748cb7b5562",
+  "built": "2026-11-29T20:25Z",
+  "build": "20261129202503",
+  "bin": "67",
+  "sha256": "3ecdada8828e57377ce7afa13231f997dd8372b31a9f432a3d4020d20e8ecefc",
   "size": "29491200",
-  "url": "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/BIN/66-2026-11-27-ChesterK43P-25.12.bin",
-  "notes": "Fix RPC permissions restoring Failover, Network Topology, Speeds and SIM pages. Make Live Traffic optional and uninstalled by default. Include full-firmware update discovery and explicit install routing. Clean-flashed and boot-checked; post-flash M-Lab throughput was not tested because the SIM was removed."
+  "url": "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/BIN/67-2026-11-29-ChesterK43P-25.12.bin",
+  "notes": "Adds Skip Setup to Quick Start; current committed fixes included."
 }

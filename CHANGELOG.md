@@ -1,5 +1,18 @@
 # Changelog
 
+## BIN67 — November 29, 2026
+
+- Added Skip Setup on every Quick Start step. It keeps current settings,
+  discards the unsaved draft and opens Overview through the existing backend.
+- Retained the committed firmware/update fixes, vendor kernel, matching modules,
+  captured USB/PCIe profiles and per-device calibration handling.
+- Validated the 28.125 MiB UBI image, preserved vendor-sensitive paths, both
+  kernel-profile reconstructions, packed payload, RPC permissions and updater
+  resource/failure-recovery fixtures. Prepared a signed revision-zero app channel
+  for ROM build `20261129202503`.
+- BIN67 was not flashed or boot-tested. The unrelated pending LED/UI edits were
+  excluded from this image and publication.
+
 ## November 29, 2026 — BIN64/BIN65 upgrade-tools repair
 
 - Confirmed the published BIN66 image and both full-firmware manifests agree:
