@@ -3,9 +3,9 @@ from pathlib import Path
 import re
 source=(Path(__file__).resolve().parents[1]/'payload/usr/share/rpcd/ucode/chester.update').read_text(encoding='utf-8').split('\n',1)[1]
 source=re.sub(r'^import .*?;\n','',source,flags=re.M).replace("return {'chester.update':{status:{call:()=>status()}}};",'')
-print('''let cached={},refreshes=0,version='build=202611260020\\nbin=20\\n';
+print('''let cached={},refreshes=0,romVersion='',version='build=202611260020\\nbin=20\\n';
 function time(){return 2000000000;}
-function readfile(path){if(path=='/etc/chester-version')return version;return sprintf('%J',cached);}
+function readfile(path){if(path=='/rom/etc/chester-version')return romVersion;if(path=='/etc/chester-version')return version;return sprintf('%J',cached);}
 function system(command){refreshes++;return 0;}
 function check(ok,message){if(!ok)die(message+'\\n');}
 '''+source+'''
@@ -23,6 +23,7 @@ version='build=20261126152923\\nbin=64\\n';cached.installed_build='2026112615292
 cached.latest_app=0;cached.update_available=false;cached.latest_build='20261126152923';s=status();check(s.release_verified&&!s.update_available,'K43P signed baseline current');
 cached.app_update=false;cached.latest_build='20261127152923';s=status();check(s.update_available,'Legacy full firmware still detected');
 cached.latest_build='20251126152923';s=status();check(!s.release_verified,'Older full firmware not current');
+romVersion='build=20261126152923\\nbin=64\\n';version='build=20261201000000\\nbin=64\\napp_revision=7\\n';cached.installed_build='20261201000000';cached.latest_build='20261127155405';cached.latest_bin='66';s=status();check(s.update_available,'Full BIN66 compared against ROM despite newer overlay app timestamp');romVersion='';version='build=20261126152923\\nbin=64\\n';cached.installed_build='20261126152923';
 cached.schema=1;s=status();check(s.checking&&!s.release_verified,'Legacy cache migrated');
 cached={schema:2,installed_build:'20261126152923',ok:false,checked_at:time()};s=status();check(!s.checking&&!s.release_verified,'Failed check respects backoff');
 cached.checked_at=time()-61;s=status();check(s.checking,'Failure retries after one minute');

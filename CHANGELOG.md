@@ -1,5 +1,31 @@
 # Changelog
 
+## November 29, 2026 — BIN64/BIN65 upgrade-tools repair
+
+- Confirmed the published BIN66 image and both full-firmware manifests agree:
+  29,491,200 bytes, SHA-256
+  `10990ee996ae219be9a044120c2a87cfdf4c935b58cd0cee0c573748cb7b5562`.
+  The published image was not modified or rebuilt.
+- Added an explicit root-SSH repair for BIN64/BIN65 update tools. Their older
+  UI checked only app updates; a later overlay app timestamp could also hide
+  a newer full BIN. The repair installs dual-channel discovery, ROM-based
+  firmware comparison, explicit full-image install routing and required ACLs.
+  Overview checks both channels while keeping overlay cache identity separate
+  from the ROM build. RPC permissions are normalized without changing module
+  bytes. The browser cache tag changes for the repaired update resources.
+- The repair pins its reviewed files to one repository commit and verifies
+  every checksum before installation. Previous tools and permissions are
+  backed up and restored if RPC restart fails. It never flashes, resets or
+  reboots, does not change customer settings, and does not replace the app
+  bootstrap or signing trust. BIN66 installation remains a separate explicit
+  System Update action, with Keep My Settings available.
+- Isolated tests using extracted released BIN64/BIN65 files passed check/apply,
+  BIN66 discovery despite a newer app stamp, RPC permissions, preservation of
+  settings/ROM identity, rollback, wrong-board/BIN rejection and tampered-file
+  rejection. Existing OTA download/recovery and update-progress tests passed.
+  No real BIN64/65 router was repaired or flashed during these tests; a complete
+  physical upgrade from each old BIN remains unverified. BIN67 was not built.
+
 ## November 27, 2026 — Live OpenWrt 21 → BIN66 verification
 
 - The user ran the corrected one-line installer on a newly connected K43P

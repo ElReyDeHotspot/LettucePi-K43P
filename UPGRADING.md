@@ -61,6 +61,33 @@ If no update appears, use **Check for Updates** on the System Update page.
 Overview caches successful checks for up to 15 minutes and retries failed checks
 after one minute.
 
+### BIN64 or BIN65 says up to date, or cannot start BIN66
+
+Those images can check only the app-update channel in their older UI. An app
+timestamp can also hide a newer full firmware release. Repair the update tools
+once from the router's root SSH session:
+
+```sh
+curl -fsSL "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/refs/heads/main/openwrt25/repair-updater.sh?cb=$(date +%s)" | sh -s -- --apply
+```
+
+This command **does not flash, reset or reboot the router**. It checks the ROM
+identity, pins the repair files to one Git commit, verifies their checksums,
+backs up the previous update tools, and restarts RPC. It also corrects the
+RPC file permissions that can prevent BIN65 services from loading. It does not
+change Wi-Fi, APN, passwords, kernel, calibration, app signing keys or the app
+bootstrap. It refuses other boards and firmware BINs.
+
+Reload the browser (Ctrl+F5), sign in again if requested, then open **System
+Update → Check for Updates**. Select **BIN66** and leave **Keep My Settings**
+enabled unless you deliberately want a clean installation. Installing BIN66
+is a separate, explicit action and will reboot the router.
+
+To verify the small repair download without installing it, replace `--apply`
+with `--check`. Backups are kept under `/etc/chester-updater-repairs/`.
+The OpenWrt 21 migration command above is a different operation and always
+erases settings; do not use it as a routine BIN64/65 update workaround.
+
 ---
 
 ## 3. After a clean flash

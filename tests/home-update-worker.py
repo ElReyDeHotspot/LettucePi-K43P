@@ -6,6 +6,7 @@ repo=Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory(prefix='chester-update-test-') as temp:
  root=Path(temp);(root/'version').write_text('build=202611260020\n');calls=root/'calls';mode=root/'mode';mode.write_text('success')
  mock=root/'updater';mock.write_text('''#!/bin/sh
+if [ \"${1:-}\" = firmware-status ]; then if [ -s \"$TEST_FULL\" ]; then cat \"$TEST_FULL\"; else printf '{\"ok\":true,\"manifest_checked\":true,\"update_available\":false}'; fi; exit 0; fi
 printf x >> "$TEST_CALLS"
 sleep 0.2
 mode=$(cat "$TEST_MODE")
@@ -15,7 +16,7 @@ failure) printf '{"ok":false}';;
 malformed) printf '{broken';;
 esac
 ''');mock.chmod(0o755)
- env=dict(os.environ,TEST_CALLS=str(calls),TEST_MODE=str(mode))
+ env=dict(os.environ,TEST_CALLS=str(calls),TEST_MODE=str(mode),TEST_FULL=str(root/'full'))
  source=(repo/'payload/usr/libexec/chester-update-refresh').read_text(encoding='utf-8')
  source=source.replace('/tmp/chester-update-',str(root/'chester-update-')).replace('/usr/sbin/chester-update',str(mock)).replace('/etc/chester-version',str(root/'version'))
  worker=root/'worker';worker.write_text(source);worker.chmod(0o755)
@@ -35,4 +36,8 @@ esac
  assert calls.read_text()=='xxx' and not json.loads(cache.read_text())['ok']
  assert (root/'chester-update-refresh.flock').is_file()
  assert not list(root.glob('chester-update-summary.*')) or list(root.glob('chester-update-summary.*'))==[cache]
+ result=json.loads(cache.read_text());result['checked_at']=int(time.time())-61;cache.write_text(json.dumps(result));mode.write_text('success')
+ (root/'full').write_text(json.dumps(dict(ok=True,manifest_checked=True,update_available=True,installed_build='20261126152923',latest_build='20261127155405',installed_bin='64',latest_bin='66')))
+ run();result=json.loads(cache.read_text());assert result['latest_bin']=='66' and result['app_update'] is False and result['update_available'] is True
+ assert result['installed_build']=='202611260020','Cache identity must remain the current overlay build'
  print('PASS update worker: single concurrent fetch, cached success, failure backoff, malformed-result fallback and cleanup.')

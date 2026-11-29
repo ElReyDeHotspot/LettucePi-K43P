@@ -1,0 +1,102 @@
+{
+  "date": "2026-11-29",
+  "scope": "Root-only updater repair for ROM BIN64 and BIN65; not a firmware release.",
+  "published_bin66": {
+    "bytes": 29491200,
+    "sha256": "10990ee996ae219be9a044120c2a87cfdf4c935b58cd0cee0c573748cb7b5562",
+    "public_download_verified": true,
+    "unchanged": true
+  },
+  "repair_files": [
+    {
+      "path": "usr/sbin/chester-update",
+      "mode": "755",
+      "bytes": 13084,
+      "sha256": "79c3023b6d0b7557cd4e2268a53828940fd6b90734124faf0fd9138dbd52ffd5"
+    },
+    {
+      "path": "usr/lib/chester/ota-resources.sh",
+      "mode": "755",
+      "bytes": 8050,
+      "sha256": "83d6fedb1342d6190084087d14c5b0c361d4e346b0b8f270f4e55e37e20a6960"
+    },
+    {
+      "path": "usr/libexec/chester-home-update",
+      "mode": "755",
+      "bytes": 1831,
+      "sha256": "82bada9e2a1ebafbc87d996731b8a0373cb60e559b24d685fce8b25e0a690f40"
+    },
+    {
+      "path": "usr/libexec/chester-update-refresh",
+      "mode": "755",
+      "bytes": 2311,
+      "sha256": "b9af5758f0a4978b80711d52640581575b71d2055d6da63299402fa937fb44bb"
+    },
+    {
+      "path": "usr/share/rpcd/acl.d/luci-app-chester-update.json",
+      "mode": "644",
+      "bytes": 899,
+      "sha256": "d54c7fc820fef8ebca867e1ed1b18465d1bbf96ed4e247826fe44e17b8587142"
+    },
+    {
+      "path": "www/luci-static/resources/view/chester-update/index.js",
+      "mode": "644",
+      "bytes": 13410,
+      "sha256": "34ba6db0f5e81ab582caaac0d9bbcc4187c6aef079aeca74356039cf8b8f198b"
+    },
+    {
+      "path": "www/luci-static/resources/chester-ui/update-progress.js",
+      "mode": "644",
+      "bytes": 12821,
+      "sha256": "93696e6b0f08168065857bfd98d77b32d824770ab7076a715aec2feeb4864cb6"
+    },
+    {
+      "path": "www/luci-static/resources/chester-ui/update-progress.css",
+      "mode": "644",
+      "bytes": 6685,
+      "sha256": "9ade8a56e9f46dc30aca803768988a6d64b46304eb2c146f20467f6a62cc96dd"
+    },
+    {
+      "path": "www/cgi-bin/chester-update-status",
+      "mode": "755",
+      "bytes": 1036,
+      "sha256": "07b7b6ab743aba4f4538a070ba29a433f1bd17b0241bbffe58784ac015ff4dd4"
+    },
+    {
+      "path": "www/luci-static/resources/chester-ui/update-status.js",
+      "mode": "644",
+      "bytes": 982,
+      "sha256": "6f48ef86c68d4fc16d0021a313db42e5ce1e99c05b124150091a6d4f5942b407"
+    },
+    {
+      "path": "usr/share/ucode/luci/template/header.ut",
+      "mode": "644",
+      "bytes": 1172,
+      "sha256": "40f29cf445f386c426298b353c97abaa30adaade81ad14e187557a0e78a62b5b"
+    },
+    {
+      "path": "usr/share/rpcd/ucode/chester.update",
+      "mode": "644",
+      "bytes": 1854,
+      "sha256": "d3b10226cd41697dd343ac49f49e49f5a892f18cf25106e7b9e9b2f7e5884076"
+    }
+  ],
+  "tests": [
+    "Released BIN64/65 extracted files: check mode leaves installed files unchanged",
+    "Apply restores full BIN66 discovery despite a newer overlay app timestamp",
+    "Customer configuration and ROM identity preserved",
+    "RPC bytes preserved with corrected permissions",
+    "RPC restart failure restores prior files and modes",
+    "Wrong board, BIN66 and corrupt downloaded repair rejected",
+    "Dual-channel Overview worker, cache identity, concurrency and backoff",
+    "Existing OTA resource/recovery fixtures and install-progress tests"
+  ],
+  "limitations": [
+    "No real BIN64/65 router repaired or flashed in this session",
+    "No complete physical 64-to-66 or 65-to-66 upgrade verified",
+    "A native ucode fixture was generated but live execution was unavailable because the client router was offline; no native fixture execution is claimed"
+  ],
+  "firmware_or_app_built": false,
+  "router_changes": false,
+  "pending_BIN67_included": false
+}
