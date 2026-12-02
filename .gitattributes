@@ -2,7 +2,6 @@
 *.sh text eol=lf
 install.sh text eol=lf
 *.md text eol=lf
-chesterAPK/** -text
 *.adb binary
 *.apk binary
 *.pem -text
@@ -12,3 +11,6 @@ payload/opt/zapret2/** whitespace=-blank-at-eol,-blank-at-eof,-space-before-tab
 payload/opt/zapret2/files/fake/*.bin binary
 # Preserve upstream third-party license formatting.
 integrations/traffic/licenses/** whitespace=-blank-at-eol
+chesterAPK/** -text
+chesterAPK/chester-network-advanced/native/netopeer2/** -whitespace
+chesterAPK/chester-network-advanced/upstream/*COPYING -whitespace

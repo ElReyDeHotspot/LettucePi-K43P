@@ -1,0 +1,30 @@
+#!/usr/bin/ucode
+import {readfile,writefile,chmod,rmdir,popen,stat} from 'fs';
+const DIR='/tmp/chester-advanced-install';
+function save(value){writefile(DIR+'/job.json',sprintf('%J',value));chmod(DIR+'/job.json',0600);}
+function run(cmd){let p=popen(cmd+' 2>&1','r');if(!p)return {rc:1,text:'Unable to start package manager.'};let text=p.read('all')||'',rc=p.close();return {rc:rc,text:text};}
+try{
+ save({phase:'running'});
+ let board=trim(readfile('/tmp/sysinfo/board_name')||'');
+ if(index(['misectel,m02k45','misectel,m01k43','misectel,m01k43-p','misectel,m01k43-usb','misectel,m01k43-usb-p'],board)<0)die('This package supports Chester K43P and K45P.');
+ let freeze=[],name=null;
+ for(let line in split(readfile('/lib/apk/db/installed')||'','\n')){
+  if(substr(line,0,2)=='P:')name=substr(line,2);
+  if(substr(line,0,2)=='V:' && name){let version=substr(line,2);if(!match(name,/^[A-Za-z0-9_.+-]+$/)||!match(version,/^[A-Za-z0-9_.+~:-]+$/))die('Unsupported installed package metadata.');if(name!='chester-network-advanced')push(freeze,"'"+name+'='+version+"'");}
+ }
+ if(!length(freeze))die('Unable to protect existing package versions.');
+ let world=readfile('/etc/apk/world');
+ if(world==null)die('Unable to preserve package selections.');
+ let repo=board=='misectel,m02k45'?'LettucePi-K45':'LettucePi-K43P';
+ writefile(DIR+'/repositories','https://raw.githubusercontent.com/ElReyDeHotspot/'+repo+'/main/chesterAPK/packages.adb\n');chmod(DIR+'/repositories',0600);
+ let result=run('apk --update-cache --repositories-file '+DIR+'/repositories --no-scripts --no-commit-hooks add chester-network-advanced '+join(' ',freeze));
+ writefile('/etc/apk/world',world+(index(split(world,'\n'),'chester-network-advanced')<0 && stat('/usr/share/chester-management/optional-package.json')?'\nchester-network-advanced\n':''));
+ if(result.rc)die('Package installation failed. Check that your Chester distro feed is configured and reachable.');
+ if(!stat('/usr/share/chester-management/optional-package.json'))die('The Advanced package is incomplete.');
+ let setup=run('/usr/libexec/chester-advanced-package-setup');
+ if(setup.rc)die('Advanced installed, but menu setup failed.');
+ save({phase:'completed'});
+ rmdir(DIR+'/lock');
+ run('/etc/init.d/rpcd restart');
+}catch(e){save({phase:'failed',error:''+e});}
+rmdir(DIR+'/lock');

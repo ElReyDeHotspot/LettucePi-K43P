@@ -1,0 +1,18 @@
+[
+  {
+    "name": "libredblack",
+    "version": "1.3",
+    "file": "libredblack-1.3.tar.gz",
+    "url": "https://sources.openwrt.org/libredblack-1.3.tar.gz",
+    "sha256": "a0ecc59b0aae2df01558a6950532c711a782a099277b439a51d270003092f44f",
+    "recipe": "https://raw.githubusercontent.com/immortalwrt/packages/491f1df06645c4e0757fed4a9f0622e9ce0d300c/libs/libredblack/Makefile"
+  },
+  {
+    "name": "libssh",
+    "version": "0.12.2",
+    "file": "libssh-0.12.2.tar.xz",
+    "url": "https://www.libssh.org/files/0.12/libssh-0.12.2.tar.xz",
+    "sha256": "49560f677d96e3706a904ac2de1116e25f3680937d51e5c92198fcba4a1c1e9f",
+    "recipe": "https://raw.githubusercontent.com/immortalwrt/packages/master/libs/libssh/Makefile"
+  }
+]

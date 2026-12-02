@@ -1,0 +1,123 @@
+#!/bin/sh
+# Called explicitly by chester-management netconf-key, never by uci-defaults.
+set -eu
+umask 077
+data=${CHESTER_MANAGEMENT_DIR:-/etc/chester-management}
+models=${CHESTER_MODELS:-/usr/share/chester-management/modules}
+chester_model=${CHESTER_ROUTER_MODEL:-/usr/share/chester-management/chester-router.yang}
+bind=$(uci -q get chester_management.main.bind_address)
+role=$(uci -q get chester_management.main.netconf_role)
+case "$role" in monitor|operator) ;; *) exit 1;; esac
+# Normal entry point already verifies this is the current LAN address.
+echo "$bind" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || exit 1
+[ "$bind" != 0.0.0.0 ] || exit 1
+mkdir -p "$data"
+rm -f "$data/netconf-ready"
+list=$(sysrepoctl -l)
+install_module() {
+    name=${1%%@*}
+    if ! printf '%s\n' "$list" | grep -Eq "^$name +\\|[^|]*\\| I"; then
+        sysrepoctl -i "$models/$1" -s "$models" -p 600
+    fi
+    shift
+    for feature in "$@"; do
+        # Idempotently enable only required features, including after retry.
+        current=$(sysrepoctl -l)
+        if ! printf '%s\n' "$current" | grep -E "^$name +\\|" | grep -Eq "[ |]$feature([ |]|$)"; then
+            sysrepoctl -c "$name" -e "$feature"
+        fi
+    done
+}
+install_module ietf-netconf-acm@2018-02-14.yang
+install_module ietf-netconf@2013-09-29.yang writable-running candidate rollback-on-error validate xpath confirmed-commit
+install_module ietf-netconf-monitoring@2010-10-04.yang
+install_module ietf-netconf-nmda@2019-01-07.yang origin with-defaults
+install_module notifications@2008-07-14.yang
+install_module nc-notifications@2008-07-14.yang
+install_module ietf-subscribed-notifications@2019-09-09.yang encode-xml replay subtree xpath
+install_module ietf-yang-push@2019-09-09.yang on-change
+install_module netopeer-notifications@2025-06-13.yang
+install_module ietf-system-capabilities@2022-02-17.yang
+install_module ietf-notification-capabilities@2022-02-17.yang
+install_module iana-ssh-encryption-algs@2022-06-16.yang
+install_module iana-ssh-key-exchange-algs@2022-06-16.yang
+install_module iana-ssh-mac-algs@2022-06-16.yang
+install_module iana-ssh-public-key-algs@2022-06-16.yang
+install_module ietf-crypto-types@2023-12-28.yang cleartext-private-keys
+install_module ietf-keystore@2023-12-28.yang central-keystore-supported inline-definitions-supported asymmetric-keys
+install_module ietf-truststore@2023-12-28.yang inline-definitions-supported public-keys
+install_module ietf-tcp-common@2023-12-28.yang keepalives-supported
+install_module ietf-tcp-server@2023-12-28.yang tcp-server-keepalives
+install_module ietf-ssh-common@2023-12-28.yang transport-params
+install_module ietf-ssh-server@2023-12-28.yang local-users-supported local-user-auth-publickey
+install_module ietf-netconf-server@2023-12-28.yang ssh-listen central-netconf-server-supported
+install_module libnetconf2-netconf-server@2025-06-02.yang
+if ! printf '%s\n' "$list" | grep -Eq '^chester-router +\|'; then
+    sysrepoctl -i "$chester_model" -p 600
+fi
+
+temporary=$(mktemp -d "$data/setup.XXXXXX")
+trap 'rm -rf "$temporary"' EXIT
+if [ ! -s "$data/hostkey.pem" ]; then
+    openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$temporary/hostkey.pem" 2>/dev/null
+    mv "$temporary/hostkey.pem" "$data/hostkey.pem"
+fi
+private=$(sed '/^-----/d' "$data/hostkey.pem" | tr -d '\n')
+key=$(cat "$data/controller.pub")
+echo "$key" | grep -Eq '^[A-Za-z0-9+/]+={0,2}$' || exit 1
+cat > "$temporary/keystore.xml" <<EOF
+<keystore xmlns="urn:ietf:params:xml:ns:yang:ietf-keystore">
+  <asymmetric-keys><asymmetric-key><name>chester-host</name>
+    <public-key-format xmlns:ct="urn:ietf:params:xml:ns:yang:ietf-crypto-types">ct:ssh-public-key-format</public-key-format>
+    <private-key-format xmlns:ct="urn:ietf:params:xml:ns:yang:ietf-crypto-types">ct:rsa-private-key-format</private-key-format>
+    <cleartext-private-key>$private</cleartext-private-key>
+  </asymmetric-key></asymmetric-keys>
+</keystore>
+EOF
+unset private
+cat > "$temporary/server.xml" <<EOF
+<netconf-server xmlns="urn:ietf:params:xml:ns:yang:ietf-netconf-server">
+  <listen><endpoints><endpoint><name>chester-lan</name><ssh>
+    <tcp-server-parameters><local-address>$bind</local-address><local-port>830</local-port></tcp-server-parameters>
+    <ssh-server-parameters>
+      <server-identity><host-key><name>chester-host</name><public-key><central-keystore-reference>chester-host</central-keystore-reference></public-key></host-key></server-identity>
+      <client-authentication><users><user><name>chester-netconf</name><public-keys>
+        <inline-definition><public-key><name>controller</name>
+          <public-key-format xmlns:ct="urn:ietf:params:xml:ns:yang:ietf-crypto-types">ct:ssh-public-key-format</public-key-format>
+          <public-key>$key</public-key>
+        </public-key></inline-definition>
+      </public-keys></user></users></client-authentication>
+    </ssh-server-parameters>
+  </ssh></endpoint></endpoints></listen>
+</netconf-server>
+EOF
+cat > "$temporary/nacm.xml" <<EOF
+<nacm xmlns="urn:ietf:params:xml:ns:yang:ietf-netconf-acm">
+  <enable-nacm>true</enable-nacm><read-default>deny</read-default><write-default>deny</write-default><exec-default>deny</exec-default><enable-external-groups>false</enable-external-groups>
+  <groups><group><name>chester-controller</name><user-name>chester-netconf</user-name></group></groups>
+  <rule-list><name>chester-controller</name><group>chester-controller</group>
+    <rule><name>read-router</name><module-name>chester-router</module-name><access-operations>read</access-operations><action>permit</action></rule>
+    <rule><name>read-monitoring</name><module-name>ietf-netconf-monitoring</module-name><access-operations>read</access-operations><action>permit</action></rule>
+    <rule><name>read-yang-library</name><module-name>ietf-yang-library</module-name><access-operations>read</access-operations><action>permit</action></rule>
+EOF
+if [ "$role" = operator ]; then
+    cat >> "$temporary/nacm.xml" <<EOF
+    <rule><name>configure-system</name><module-name>chester-router</module-name><path xmlns:c="urn:chester:params:xml:ns:yang:chester-router">/c:router/c:system</path><access-operations>create update delete</access-operations><action>permit</action></rule>
+EOF
+fi
+for rpc in get get-config close-session; do
+    echo "<rule><name>rpc-$rpc</name><module-name>ietf-netconf</module-name><rpc-name>$rpc</rpc-name><access-operations>exec</access-operations><action>permit</action></rule>" >> "$temporary/nacm.xml"
+done
+echo '<rule><name>get-schema</name><module-name>ietf-netconf-monitoring</module-name><rpc-name>get-schema</rpc-name><access-operations>exec</access-operations><action>permit</action></rule>' >> "$temporary/nacm.xml"
+if [ "$role" = operator ]; then
+    for rpc in edit-config lock unlock validate commit discard-changes cancel-commit; do
+        echo "<rule><name>rpc-$rpc</name><module-name>ietf-netconf</module-name><rpc-name>$rpc</rpc-name><access-operations>exec</access-operations><action>permit</action></rule>" >> "$temporary/nacm.xml"
+    done
+fi
+echo '</rule-list></nacm>' >> "$temporary/nacm.xml"
+for item in keystore server nacm; do
+    case "$item" in keystore) module=ietf-keystore;; server) module=ietf-netconf-server;; nacm) module=ietf-netconf-acm;; esac
+    sysrepocfg --import="$temporary/$item.xml" -d startup -f xml -m "$module"
+    sysrepocfg -C startup -m "$module"
+done
+printf '%s %s\n' "$bind" "$role" > "$data/netconf-ready"

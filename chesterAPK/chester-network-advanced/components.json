@@ -1,0 +1,189 @@
+[
+  {
+    "name": "iperf3",
+    "version": "3.22-r1",
+    "feed": "packages",
+    "file": "iperf3-3.22-r1.apk",
+    "sha256": "8198f9edf8a87bf300ab4b38f6ef1328244279c1dc06aee9fb483ae84d743b99",
+    "bytes": 2862,
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/esnet/iperf",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "libev",
+    "version": "4.33-r3",
+    "feed": "packages",
+    "file": "libev-4.33-r3.apk",
+    "sha256": "119d93a081fc2e703c73a1cf14d1d163db211773aedb690f292c73da06926cb2",
+    "bytes": 24319,
+    "license": "BSD-2-Clause GPL-2.0-or-later",
+    "url": "http://software.schmorp.de/pkg/libev.html",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "libiperf3",
+    "version": "3.22-r1",
+    "feed": "packages",
+    "file": "libiperf3-3.22-r1.apk",
+    "sha256": "b8975784a4ef7d3738eac16d32b2a74510fdd8da13c7de3754be196ebf0100d4",
+    "bytes": 74327,
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/esnet/iperf",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "libnetconf2",
+    "version": "3.7.10-r2",
+    "feed": "packages",
+    "file": "libnetconf2-3.7.10-r2.apk",
+    "sha256": "6031bed00f0f600cde4e9b4eb6f6e15d227a9d490cfd5c2a7d4d0a5cc15b8865",
+    "bytes": 142431,
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/CESNET/libnetconf2",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "libnetsnmp-ssl",
+    "version": "5.9.4-r6",
+    "feed": "packages",
+    "file": "libnetsnmp-ssl-5.9.4-r6.apk",
+    "sha256": "aba1c1cc773f9352566143b7bb7b29747fbaa5b3a1e1af94dcdf47a677bf9c5c",
+    "bytes": 487843,
+    "license": "MIT BSD-3-Clause-Clear",
+    "url": null,
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "libprotobuf-c",
+    "version": "1.5.2-r1",
+    "feed": "packages",
+    "file": "libprotobuf-c-1.5.2-r1.apk",
+    "sha256": "9c1b80212277d8073e6a7a212313384b155a1db2ea9c84bd4d4eec81fad15ecb",
+    "bytes": 11294,
+    "license": "BSD-2-Clause",
+    "url": "https://github.com/protobuf-c/protobuf-c",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "libredblack",
+    "version": "1.3-r4",
+    "feed": "packages",
+    "file": "libredblack-1.3-r4.apk",
+    "sha256": "af6117eaa041c4af12676e3917f17cce92089e270a44a94152c4aa19885599e2",
+    "bytes": 6216,
+    "license": "GPL-2.0-or-later",
+    "url": "http://libredblack.sourceforge.net/",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "libssh",
+    "version": "0.12.2-r2",
+    "feed": "packages",
+    "file": "libssh-0.12.2-r2.apk",
+    "sha256": "ba55f33a0fed12a21fd59c2109476c68d1a44ce77d775843b7b4b325bb386f9c",
+    "bytes": 212538,
+    "license": "LGPL-2.1-or-later BSD-2-Clause",
+    "url": "https://www.libssh.org/files/0.12/",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "libsysrepo",
+    "version": "3.7.11-r1",
+    "feed": "packages",
+    "file": "libsysrepo-3.7.11-r1.apk",
+    "sha256": "ea4861104263b522f7ded0362208604f7d96a363b23fd8860c733ca65fbea656",
+    "bytes": 252742,
+    "license": "Apache-2.0",
+    "url": "https://www.sysrepo.org/",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "libxxhash",
+    "version": "0.8.3-r1",
+    "feed": "packages",
+    "file": "libxxhash-0.8.3-r1.apk",
+    "sha256": "2987adb88619421ad95090721165cb059eb1a7ccc7255002b721cabac8594e47",
+    "bytes": 10188,
+    "license": "BSD-2-Clause GPL-2.0-or-later",
+    "url": "https://xxhash.com/",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "libyang",
+    "version": "3.13.6-r1",
+    "feed": "packages",
+    "file": "libyang-3.13.6-r1.apk",
+    "sha256": "d6099e920e29a13775d7ed39a8310d280169c4276ad9a46f72809f61c9eb0283",
+    "bytes": 436561,
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/CESNET/libyang",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "netopeer2-server",
+    "version": "2.4.5-r2",
+    "feed": "packages",
+    "file": "netopeer2-server-2.4.5-r2.apk",
+    "sha256": "f2298f7e327ec8df2bb0f46441c09ac88d8d8f541ad339ca82ab29900d645a70",
+    "bytes": 100646,
+    "license": "BSD-3-Clause",
+    "url": "https://github.com/CESNET/Netopeer2",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "snmpd-ssl",
+    "version": "5.9.4-r6",
+    "feed": "packages",
+    "file": "snmpd-ssl-5.9.4-r6.apk",
+    "sha256": "e77874f0ab76670afd964062a9c572ad911059354942efa7cb4e137779804af6",
+    "bytes": 12106,
+    "license": "MIT BSD-3-Clause-Clear",
+    "url": "http://www.net-snmp.org/",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "sysrepo",
+    "version": "3.7.11-r1",
+    "feed": "packages",
+    "file": "sysrepo-3.7.11-r1.apk",
+    "sha256": "0e285dbc5f456d03df6a4bf110c4032a447595ebba33f65299a497369e14aa06",
+    "bytes": 12506,
+    "license": "Apache-2.0",
+    "url": "https://www.sysrepo.org/",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "sysrepocfg",
+    "version": "3.7.11-r1",
+    "feed": "packages",
+    "file": "sysrepocfg-3.7.11-r1.apk",
+    "sha256": "3210b50aff4fc2f7009c4962af6bcdb745f59ed0319259eca5060ad21ecb63f2",
+    "bytes": 9646,
+    "license": "Apache-2.0",
+    "url": "https://www.sysrepo.org/",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "sysrepoctl",
+    "version": "3.7.11-r1",
+    "feed": "packages",
+    "file": "sysrepoctl-3.7.11-r1.apk",
+    "sha256": "48041ac17f7d39817c830c06128ee9d4842f9daa1a7d282426974bc64116f772",
+    "bytes": 8885,
+    "license": "Apache-2.0",
+    "url": "https://www.sysrepo.org/",
+    "source_repository": "https://github.com/immortalwrt/packages"
+  },
+  {
+    "name": "openssl-util",
+    "version": "3.5.9-r1",
+    "feed": "base",
+    "file": "openssl-util-3.5.9-r1.apk",
+    "sha256": "0fabecc88417501a8fb6afadb1de858f583a7eac60c806555ecff1b85c864236",
+    "bytes": 381278,
+    "license": "Apache-2.0",
+    "url": "https://www.openssl.org/",
+    "source_repository": "https://github.com/immortalwrt/immortalwrt"
+  }
+]
