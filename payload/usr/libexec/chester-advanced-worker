@@ -1,0 +1,2 @@
+#!/usr/bin/ucode
+import {worker} from '/usr/share/ucode/chester/advanced.uc';worker();

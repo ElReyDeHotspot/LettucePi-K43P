@@ -10,7 +10,7 @@ var status = rpc.declare({object:'failover', method:'status', expect:{}});
 var startLinkTest = rpc.declare({object:'failover',method:'test_start',params:['role','notice'],expect:{}});
 var cancelLinkTest = rpc.declare({object:'failover',method:'test_cancel',expect:{}});
 var interfaces = rpc.declare({object:'network.interface', method:'dump', expect:{interface:[]}});
-var save = rpc.declare({object:'failover', method:'set_config', params:['enabled','mode','primary','backup','targets','interval','fail_count','recover_count','timeout'], expect:{}});
+var save = rpc.declare({object:'failover', method:'set_config', params:['enabled','mode','primary','backup','targets','interval','fail_count','recover_count','timeout','tertiary','primary_weight','backup_weight','tertiary_weight','disabled_links'], expect:{}});
 var builtinPorts = rpc.declare({object:'luci', method:'getBuiltinEthernetPorts', expect:{result:[]}});
 var devices = rpc.declare({object:'network.device', method:'status', expect:{'':{}}});
 var wanRole = rpc.declare({object:'misectel', method:'wan_to_lan', expect:{}});
@@ -30,9 +30,15 @@ var CSS = `
 @media(prefers-reduced-motion:reduce){.fo-page *{transition:none!important}}
 `;
 
+CSS += `.fo-weight-box{margin-top:18px}.fo-weight-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.fo-weight-grid .fo-muted{display:block;margin-top:8px}@media(max-width:760px){.fo-weight-grid{grid-template-columns:1fr}}`;
+CSS += `.fo-order{grid-template-columns:repeat(3,minmax(0,1fr))}.fo-modes{grid-template-columns:repeat(5,minmax(0,1fr))}.fo-move-actions{display:flex;gap:8px;margin-top:auto;padding-top:14px}.fo-move-actions button{flex:1;border:1px solid #cbd7e7;border-radius:10px;padding:10px 6px;background:transparent;color:inherit}.fo-wifi-settings{display:block;margin:10px 0;color:#2563eb}.fo-slot.is-drop{border-color:#2563eb;background:#edf4ff}.fo-enable input:checked{background:#2563eb}@media(max-width:760px){.fo-order{grid-template-columns:1fr}.fo-modes{display:flex;flex-wrap:wrap}.fo-mode{flex:1 1 42%}.fo-uplink{min-height:250px}}`;
+
+// Override the legacy four-slot segmented control with five equal slots.
+CSS += `.fo-page.chester-ios .fo-modes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.fo-page.chester-ios .fo-mode{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:60px;margin:0;white-space:normal;text-align:center}.fo-page.chester-ios .fo-link-enable{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0 0 14px;font-size:13px;font-weight:600;cursor:pointer}.fo-page.chester-ios .fo-link-switch{appearance:none!important;position:relative;flex:none;width:44px!important;height:26px!important;min-height:26px!important;margin:0!important;padding:0!important;border:0!important;border-radius:20px;background:#aebbc9!important;cursor:pointer}.fo-link-switch:before{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0002}.fo-page.chester-ios .fo-link-switch:checked{background:var(--ios-blue,#007aff)!important}.fo-link-switch:checked:before{transform:translateX(18px)}.fo-link-note{margin:0 0 16px}.fo-uplink.is-excluded .fo-icon{opacity:.55}@media(max-width:760px){.fo-page.chester-ios .fo-modes{grid-template-columns:repeat(6,minmax(0,1fr))}.fo-page.chester-ios .fo-mode{grid-column:span 2;min-height:60px}.fo-page.chester-ios .fo-mode:nth-child(-n+2){grid-column:span 3}}`;
+
 function icon(kind) {
     var node = E('span', {'class':'fo-icon','aria-hidden':'true'});
-    node.innerHTML = kind === 'wan'
+    node.innerHTML = kind === 'wifi' ? '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12q13-12 26 0M8 18q8-8 16 0M13 24q3-3 6 0"/><circle cx="16" cy="28" r="1"/></svg>' : kind === 'wan'
         ? '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="7" width="22" height="18" rx="3"/><path d="M10 12v5m4-5v5m4-5v5m4-5v5M11 25v-4h10v4"/></svg>'
         : '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 25v-4m6 4V16m6 9V11m6 14V6"/></svg>';
     return node;
@@ -47,7 +53,7 @@ return view.extend({
         if (!document.getElementById('misectel-dashboard-css')) document.head.appendChild(E('link', {id:'misectel-dashboard-css',rel:'stylesheet',href:L.resource('misectel-dashboard/dashboard.css')}));
         var self = this, s = data[0] || {}, c = s.config || {};
         this.interfaceData = data[1] || [];
-        var names = ['wan', c.primary || 'wan', c.backup || 'pcie0'];
+        var names = ['cellular','wan','wifiwan',c.primary||'cellular',c.backup||'wan',c.tertiary||'wifiwan'];
         this.interfaceData.forEach(function(i) { if (i.interface !== 'lan' && i.interface !== 'loopback' && i.proto !== 'dhcpv6') names.push(i.interface); });
         names = names.filter(function(n,i,a) { return a.indexOf(n) === i; });
         function select(value, options) {
@@ -68,49 +74,69 @@ return view.extend({
             self.portBox.appendChild(node); return {device:p.device,isWan:isWan,label:label,speed:speed,node:node,name:labels[p.device]||p.device.toUpperCase()};
         });
         this.wanNotice = E('div', {'class':'fo-help'}, ['The WAN socket is in LAN mode. Tap its icon above to use it for internet.']);
-        this.enable = E('input', {type:'checkbox',role:'switch','aria-label':'Enable Failover'}); this.enable.checked = !!c.enabled;
-        this.enableNote = E('div', {'class':'fo-muted'});
-        this.mode = select(c.mode || 'auto', [['auto','Automatic'],['balance','Load Balance'],['wan','Primary Only'],['cell','Secondary Only']]);
+        this.enable = E('input', {type:'checkbox','class':'st-switch fo-master-switch',role:'switch','aria-label':'Enable Failover'}); this.enable.checked = !!c.enabled;
+        this.enableNote = E('small', {'class':'fo-muted'});
+        this.mode = select(c.mode || 'auto', [['auto','Automatic'],['balance','Load Balance'],['wan','Primary Only'],['cell','Secondary Only'],['third','Tertiary Only']]);
+        this.disabledLinks = (c.disabled_links || []).slice();
         var opts = names.map(function(n) { return [n,self.connectionName(n)+' ('+n+')']; });
-        this.primary = select(c.primary || 'wan',opts); this.backup = select(c.backup || 'pcie0',opts);
-        this.draftOrder = [this.primary.value,this.backup.value];
+        this.primary=select(c.primary||'cellular',opts); this.backup=select(c.backup||'wan',opts); this.tertiary=select(c.tertiary||'wifiwan',opts);
+        this.weights=[number(c.primary_weight||1,1,100),number(c.backup_weight||1,1,100),number(c.tertiary_weight||1,1,100)];
+        this.weightShares=[];
+        this.weightBox=E('div',{'class':'fo-weight-box'},[
+            E('div',{'class':'fo-grid fo-weight-grid'},this.weights.map(function(input,i){
+                var share=E('span',{'class':'fo-muted','aria-live':'polite'});self.weightShares.push(share);
+                return field(['Primary Weight','Secondary Weight','Tertiary Weight'][i],E('div',{},[input,share]));
+            })),
+            E('p',{'class':'fo-muted'},['Weights 1–100 control the share of new connections, not bandwidth. Equal weights share equally. Failed links are excluded; recovered links rejoin automatically.'])
+        ]);
+        this.draftOrder = [this.primary.value,this.backup.value,this.tertiary.value];
         this.targets = E('input', {type:'text',value:(c.targets||[]).join(', '),inputmode:'decimal'});
         this.interval = number(c.interval||2,2,300); this.fail = number(c.fail_count||1,1,60); this.recover = number(c.recover_count||3,1,120); this.probeTimeout = number(c.timeout||1,1,5);
         this.headline = E('div', {'class':'fo-state'}); this.description = E('div', {'class':'fo-muted'}); this.badge = E('span', {'class':'fo-pill'});
         this.orderBox = E('div', {'class':'fo-order','aria-label':'Connection Priority'});
         this.orderNote = E('div', {'class':'fo-order-note','aria-live':'polite'});
-        this.wanCard = E('div', {'class':'fo-link-detail'}); this.cellCard = E('div', {'class':'fo-link-detail'});
+        this.wanCard = E('div', {'class':'fo-link-detail'}); this.cellCard = E('div', {'class':'fo-link-detail'}); this.thirdCard=E('div',{'class':'fo-link-detail'});
         this.events = E('pre', {'class':'fo-log'}); this.message = E('span', {'class':'fo-result','aria-live':'polite'}, []);
-        this.modeButtons = [['auto','Automatic'],['balance','Load Balance'],['wan','Primary Only'],['cell','Secondary Only']].map(function(m) {
+        this.modeButtons = [['auto','Automatic'],['balance','Load Balance'],['wan','Primary Only'],['cell','Secondary Only'],['third','Tertiary Only']].map(function(m) {
             return E('button', {type:'button','class':'fo-mode','aria-pressed':String(self.mode.value===m[0]),click:function() { self.mode.value=m[0]; self.refreshMode(); self.markDirty(); }}, [m[1]]);
         });
         this.modeNote = E('div', {'class':'fo-muted fo-mode-note'});
-        this.saveButton = E('button', {'class':'fo-save',type:'button',click:ui.createHandlerFn(this,this.saveSettings)}, ['Save Changes']);
-        this.primary.addEventListener('change', function() { if(self.primary.value===self.backup.value) self.backup.value=self.draftOrder[0]; self.drawOrder(); self.markDirty(); });
-        this.backup.addEventListener('change', function() { if(self.backup.value===self.primary.value) self.primary.value=self.draftOrder[1]; self.drawOrder(); self.markDirty(); });
-        var root = E('div', {'class':'fo-page chester-ios'}, [
+        this.saveButton = E('button', {'class':'fo-save st-button',type:'button',click:ui.createHandlerFn(this,this.saveSettings)}, ['Save Changes']);
+        [this.primary,this.backup,this.tertiary].forEach(function(input,index) {
+            input.addEventListener('change',function() {
+                var previous=self.draftOrder.slice(), inputs=[self.primary,self.backup,self.tertiary];
+                inputs.forEach(function(other,i) {if(i!==index && other.value===input.value)other.value=previous[index];});
+                var values=self.weights.map(function(w){return w.value;});
+                inputs.forEach(function(other,i){var old=previous.indexOf(other.value);if(old>=0)self.weights[i].value=values[old];});
+                self.drawOrder(); self.markDirty();
+            });
+        });
+        var root = E('div', {'class':'fo-page chester-ios chester-settings st-failover'}, [
             E('link',{rel:'stylesheet',href:L.resource('chester-ui/ios.css')+'?v=20261124-4'}),
-            E('div', {'class':'fo-heading'}, [E('div', {}, [E('div',{'class':'ios-title',role:'heading','aria-level':'2'},['Failover']),E('div', {'class':'fo-muted'}, ['Choose a backup connection or use both together.'])]),this.badge]),
+            E('link',{rel:'stylesheet',href:L.resource('chester-ui/settings.css')+'?v=20261124-9'}),
+            E('link',{rel:'stylesheet',href:L.resource('chester-ui/failover.css')+'?v=20261205-symmetry-2'}),
+            E('div', {'class':'fo-heading'}, [E('div', {}, [E('div',{'class':'st-title',role:'heading','aria-level':'2'},['Failover']),E('div', {'class':'fo-muted'}, ['Choose your Primary, Secondary and Tertiary internet connections.'])]),this.badge]),
             E('div', {'class':'fo-card'}, [this.portBox,E('div', {'class':'fo-muted',style:'margin-top:14px'}, ['Tap WAN to switch this socket between internet and LAN.'])]),
             this.wanNotice,
+            E('section', {'class':'fo-card fo-control-card'}, [
+                E('label', {'class':'fo-enable st-toggle'}, [E('span', {}, [E('strong', {}, ['Failover']),this.enableNote]),this.enable]),
+                E('div', {'class':'fo-state-panel'}, [this.headline,this.description])
+            ]),
             E('section', {'class':'fo-card fo-order-card','aria-label':'Set Connection Priority'}, [
-                E('div', {'class':'fo-order-heading'}, [E('h3', {}, ['Your Connection Order']),E('p', {'class':'fo-muted'}, ['Drag a handle to change priority, or use the button on either card.'])]),
+                E('div', {'class':'fo-order-heading'}, [E('h3', {}, ['Your Connection Order']),E('p', {'class':'fo-muted'}, ['Drag a handle to reorder all three WANs, or use the move buttons.'])]),
+                E('p',{'class':'fo-muted fo-link-note'},['Disabled links are skipped by failover and load balancing. Their network settings stay configured. Save changes to apply.']),
                 E('div',{'class':'fo-muted fo-test-notice'},['Test each link with M-Lab NDT. Tests use data and may slow other traffic. M-Lab publishes results and your public IP address. ',E('a',{href:'https://www.measurementlab.net/privacy/',target:'_blank',rel:'noopener noreferrer'},['Privacy policy'])]),this.orderBox,this.orderNote
             ]),
-            E('div', {'class':'fo-card'}, [
-                E('label', {'class':'fo-enable misectel-inline-check'}, [this.enable,E('div', {}, [E('strong', {}, ['Failover']),this.enableNote])]),
-                E('div', {style:'border-top:1px solid #e8edf3;margin-top:16px;padding-top:18px'}, [this.headline,this.description])
-            ]),
-            E('section', {'class':'fo-card'}, [E('h3', {}, ['How Should It Connect?']),E('div', {'class':'fo-modes','aria-label':'Operating Mode'}, this.modeButtons),this.modeNote]),
+            E('section', {'class':'fo-card'}, [E('h3', {}, ['How Should It Connect?']),E('div', {'class':'fo-modes','aria-label':'Operating Mode'}, this.modeButtons),this.modeNote,this.weightBox]),
             E('details', {'class':'fo-card fo-details'}, [E('summary', {}, ['Advanced Settings']),E('div', {'class':'fo-details-body'}, [
-                E('div', {'class':'fo-grid'}, [field('Primary Interface',this.primary),field('Secondary Interface',this.backup)]),
+                E('div', {'class':'fo-grid fo-interface-grid'}, [field('Primary Interface',this.primary),field('Secondary Interface',this.backup),field('Tertiary Interface',this.tertiary)]),
                 field('Ping Targets',this.targets),
-                E('div', {'class':'fo-grid'}, [field('Seconds Between Checks',this.interval),field('Probe Timeout (Seconds)',this.probeTimeout),field('Failed Checks Before Switching',this.fail),field('Healthy Checks Before Returning to Primary',this.recover)]),
+                E('div', {'class':'fo-grid fo-timing-grid'}, [field('Seconds Between Checks',this.interval),field('Probe Timeout (Seconds)',this.probeTimeout),field('Failed Checks Before Switching',this.fail),field('Healthy Checks Before Returning to Primary',this.recover)]),
                 E('div', {'class':'fo-muted'}, ['Use one to six IPv4 addresses, separated by commas. Load Balance applies to devices on this LAN and shares connections, not individual packets or one download. Existing sessions may reconnect if their uplink fails. These modes manage IPv4; IPv6 keeps its existing settings.'])
             ])]),
-            E('details', {'class':'fo-card fo-details'}, [E('summary', {}, ['Connection Details']),E('div', {'class':'fo-details-body fo-grid'}, [this.wanCard,this.cellCard])]),
+            E('details', {'class':'fo-card fo-details'}, [E('summary', {}, ['Connection Details']),E('div', {'class':'fo-details-body fo-grid fo-connection-grid'}, [this.wanCard,this.cellCard,this.thirdCard])]),
             E('details', {'class':'fo-card fo-details'}, [E('summary', {}, ['Recent Events']),E('div', {'class':'fo-details-body'}, [this.events])]),
-            E('div', {'class':'fo-actions'}, [this.message,this.saveButton])
+            E('div', {'class':'fo-actions'}, [E('div',{'class':'fo-footer-copy'},[E('span',{'class':'fo-muted'},['Changes apply when you save.']),this.message]),this.saveButton])
         ]);
         root.addEventListener('input',function() { self.refreshMode(); self.markDirty(); });
         root.addEventListener('change',function() { self.refreshMode(); self.markDirty(); });
@@ -121,39 +147,61 @@ return view.extend({
     },
     connectionKind: function(name) {
         var info = (this.interfaceData||[]).find(function(i) { return i.interface===name; }) || {};
+        if(name==='wifiwan')return 'wifi';
+        if(name==='cellular')return 'cell';
         if(name==='wan' || info.device==='wan' || info.l3_device==='wan') return 'wan';
         if(/pcie|wwan|cell|modem/i.test(name) || /rmnet|wwan/i.test(info.l3_device||'') || info.proto==='qmodem') return 'cell';
         return 'other';
     },
-    connectionName: function(name) { var k=this.connectionKind(name); return k==='wan'?'Ethernet WAN':k==='cell'?'Cellular':name||'Connection'; },
+    connectionName: function(name) { var k=this.connectionKind(name); return k==='wan'?'Ethernet WAN':k==='cell'?'Cellular':k==='wifi'?'WiFi as WAN':name||'Connection'; },
     drawOrder: function() {
-        var self=this;
-        this.draftOrder=[this.primary.value,this.backup.value]; this.priorityRefs=[];
+        var self=this,labels=['Primary','Secondary','Tertiary'];
+        this.draftOrder=[this.primary.value,this.backup.value,this.tertiary.value]; this.priorityRefs=[];
         this.orderBox.replaceChildren.apply(this.orderBox,this.draftOrder.map(function(name,index) {
-            var slot=E('div', {'class':'fo-slot','data-priority-slot':String(index)});
-            var title=self.connectionName(name), card=E('div', {'class':'fo-uplink','data-interface':name,draggable:'true'});
-            var grip=E('button', {type:'button','class':'fo-grip','aria-label':'Drag '+title+' to Change Priority',title:'Drag to the Other Side'});
-            grip.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
-            var health=E('span', {'class':'fo-pill fo-uplink-status'}), detail=E('div', {'class':'fo-uplink-detail'}), active=E('div', {'class':'fo-in-use'}, ['Currently in use']);
+            var slot=E('div',{'class':'fo-slot','data-priority-slot':String(index)}),title=self.connectionName(name);
+            var card=E('div',{'class':'fo-uplink','data-interface':name,draggable:'true'});
+            var grip=E('button',{type:'button','class':'fo-grip','aria-label':'Drag '+title+' to Change Priority'},['⠿']);
+            var health=E('span',{'class':'fo-pill fo-uplink-status'}),detail=E('div',{'class':'fo-uplink-detail'}),active=E('div',{'class':'fo-in-use'},['Currently in use']);
             var testResult=E('div',{'class':'fo-test-result','aria-live':'polite'});
-            var testButton=E('button',{type:'button','class':'fo-test-button',click:ui.createHandlerFn(self,function(){return self.runLinkTest(index);})},[index?'Test Secondary':'Test Primary']);
-            var lanAction=E('button', {type:'button','class':'fo-pill fo-uplink-status fo-lan-action','aria-label':'Switch Ethernet Socket from LAN to WAN',title:'Tap to Use This Socket for Internet',click:ui.createHandlerFn(self,function() { return self.toggleWanPort(); })}, ['LAN Mode',E('span',{'aria-hidden':'true'},['↗'])]);
-            card.append(E('div', {'class':'fo-uplink-top'}, [icon(self.connectionKind(name)),grip]),E('h4', {}, [title]),health,lanAction,active,detail,testButton,testResult,
-                E('button', {type:'button','class':'fo-uplink-action','aria-label':'Make '+title+' '+(index?'Primary':'Secondary'),click:function() { self.swapOrder(); }}, [index?'Make Primary':'Make Secondary']));
-            slot.append(E('div', {'class':'fo-role'}, [E('span', {'class':'fo-role-number'}, [String(index+1)]),E('span', {}, [index?'Secondary':'Primary'])]),card);
-            self.priorityRefs.push({name:name,card:card,health:health,lanAction:lanAction,detail:detail,active:active,slot:slot,testButton:testButton,testResult:testResult,index:index});
+            var switchLabel=E('span'),linkSwitch=E('input',{type:'checkbox',role:'switch','class':'fo-link-switch st-switch','aria-label':'Enable '+title+' for Failover'});
+            linkSwitch.checked=self.disabledLinks.indexOf(name)<0;
+            linkSwitch.addEventListener('change',function(){
+                self.disabledLinks=self.disabledLinks.filter(function(n){return n!==name;});
+                if(!linkSwitch.checked)self.disabledLinks.push(name);
+                var only={wan:self.primary.value,cell:self.backup.value,third:self.tertiary.value}[self.mode.value];
+                if(only && self.disabledLinks.indexOf(only)>=0)self.mode.value='auto';
+                self.refreshMode();self.updatePriorityVitals();self.markDirty();
+            });
+            var testButton=E('button',{type:'button','class':'fo-test-button',click:ui.createHandlerFn(self,function(){return self.runLinkTest(index);})},['Test '+labels[index]]);
+            var lanAction=E('button',{type:'button','class':'fo-pill fo-uplink-status fo-lan-action',click:ui.createHandlerFn(self,function(){return self.toggleWanPort();})},['LAN Mode ↗']);
+            var moves=E('div',{'class':'fo-move-actions'},[
+                E('button',{type:'button',disabled:index===0,click:function(){self.moveOrder(index,index-1);}},['Move Earlier']),
+                E('button',{type:'button',disabled:index===2,click:function(){self.moveOrder(index,index+1);}},['Move Later'])
+            ]);
+            card.append(E('div',{'class':'fo-uplink-top'},[icon(self.connectionKind(name)),grip]),E('h4',{},[title]),E('label',{'class':'fo-link-enable'},[switchLabel,linkSwitch]),E('div',{'class':'fo-link-state'},[health,lanAction,active]),detail,testButton,testResult);
+            card.append(E('div',{'class':'fo-settings-slot'},self.connectionKind(name)==='wifi'?[E('a',{'class':'fo-wifi-settings',href:L.url('admin','network','wifiwan')},['WiFi as WAN Settings ↗'])]:[]));
+            card.append(moves);
+            slot.append(E('div',{'class':'fo-role'},[E('span',{'class':'fo-role-number'},[String(index+1)]),E('span',{},[labels[index]+' · WAN'+(index+1)])]),card);
+            self.priorityRefs.push({name:name,card:card,health:health,lanAction:lanAction,detail:detail,active:active,slot:slot,testButton:testButton,testResult:testResult,index:index,linkSwitch:linkSwitch,switchLabel:switchLabel});
             self.bindDrag(card,grip,index);
-            slot.addEventListener('dragover',function(e) { if(self.nativeDragFrom==null)return; e.preventDefault(); e.dataTransfer.dropEffect='move'; self.showDrop(index); });
-            slot.addEventListener('drop',function(e) { if(self.nativeDragFrom==null)return; e.preventDefault(); var from=self.nativeDragFrom; self.clearDrag(); if(from!==index)self.swapOrder(); });
+            slot.addEventListener('dragover',function(e){if(self.nativeDragFrom==null)return;e.preventDefault();e.dataTransfer.dropEffect='move';self.showDrop(index);});
+            slot.addEventListener('drop',function(e){if(self.nativeDragFrom==null)return;e.preventDefault();var from=self.nativeDragFrom;self.clearDrag();self.moveOrder(from,index);});
             return slot;
         }));
-        this.refreshMode(); this.updatePriorityVitals();
+        this.refreshMode();this.updatePriorityVitals();
     },
-    swapOrder: function() {
-        var old=this.primary.value; this.primary.value=this.backup.value; this.backup.value=old;
-        this.drawOrder(); this.markDirty();
-        this.orderNote.textContent=this.connectionName(this.primary.value)+' is Primary. Save changes to apply this order.';
+    moveOrder: function(from,to) {
+        if(from===to || from<0 || to<0 || from>2 || to>2)return;
+        var order=[this.primary.value,this.backup.value,this.tertiary.value];
+        var weights=this.weights.map(function(w){return w.value;});
+        weights.splice(to,0,weights.splice(from,1)[0]);
+        this.weights.forEach(function(w,i){w.value=weights[i];});
+        order.splice(to,0,order.splice(from,1)[0]);
+        [this.primary,this.backup,this.tertiary].forEach(function(input,i){input.value=order[i];});
+        this.drawOrder();this.markDirty();
+        this.orderNote.textContent=this.connectionName(order[0])+' is Primary. Save changes to apply this order.';
     },
+    swapOrder: function(){this.moveOrder(0,1);},
     showDrop: function(index) { (this.priorityRefs||[]).forEach(function(r,i) { r.slot.classList.toggle('is-drop',i===index); }); },
     clearDrag: function() {
         this.nativeDragFrom=null;
@@ -162,7 +210,7 @@ return view.extend({
     bindDrag: function(card,grip,index) {
         var self=this, drag=null;
         card.addEventListener('dragstart',function(e) {
-            if(e.target.closest('button')) { e.preventDefault(); return; }
+            if(e.target.closest('button,input,label,a')) { e.preventDefault(); return; }
             self.nativeDragFrom=index; e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain',String(index)); card.classList.add('is-native-drag');
         });
         card.addEventListener('dragend',function() { self.clearDrag(); });
@@ -179,15 +227,16 @@ return view.extend({
             drag.moved=true; e.preventDefault(); card.classList.add('is-lifted');
             card.style.transform='translate('+dx+'px,'+dy+'px) scale(1.025)';
             var rect=self.orderBox.getBoundingClientRect();
-            drag.target=e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top-40||e.clientY>rect.bottom+40 ? -1 : e.clientX<rect.left+rect.width/2 ? 0 : 1;
+            drag.target=-1;
+            (self.priorityRefs||[]).forEach(function(r,i){var box=r.slot.getBoundingClientRect();if(e.clientX>=box.left && e.clientX<=box.right && e.clientY>=box.top-20 && e.clientY<=box.bottom+20)drag.target=i;});
             self.showDrop(drag.target);
         },{passive:false});
         function finish(e,cancel) {
             if(!drag || e.pointerId!==drag.id)return;
-            var apply=!cancel && drag.moved && drag.target>=0 && drag.target!==index;
+            var target=drag.target,apply=!cancel && drag.moved && target>=0 && target!==index;
             e.preventDefault(); e.stopPropagation();
             if(grip.hasPointerCapture(e.pointerId))grip.releasePointerCapture(e.pointerId);
-            drag=null; self.clearDrag(); if(apply)self.swapOrder();
+            drag=null; self.clearDrag(); if(apply)self.moveOrder(index,target);
         }
         grip.addEventListener('pointerup',function(e) { finish(e,false); });
         grip.addEventListener('pointercancel',function(e) { finish(e,true); });
@@ -197,16 +246,23 @@ return view.extend({
     refreshMode: function() {
         if(!this.modeButtons)return;
         var self=this;
-        ['auto','balance','wan','cell'].forEach(function(m,i) { self.modeButtons[i].setAttribute('aria-pressed',String(self.mode.value===m)); });
+        var only={wan:this.primary.value,cell:this.backup.value,third:this.tertiary.value}[this.mode.value];
+        if(only && this.disabledLinks.indexOf(only)>=0)this.mode.value='auto';
+        ['auto','balance','wan','cell','third'].forEach(function(m,i) { self.modeButtons[i].setAttribute('aria-pressed',String(self.mode.value===m)); });
+        [this.primary.value,this.backup.value,this.tertiary.value].forEach(function(name,i){self.modeButtons[i+2].disabled=self.disabledLinks.indexOf(name)>=0;self.weights[i].disabled=self.disabledLinks.indexOf(name)>=0;});
         this.enableNote.textContent=this.enable.checked?'Use the order and mode below.':'Off · your existing routing stays unchanged.';
-        this.modeNote.textContent=this.mode.value==='balance'?'Use both connections. New connections are shared roughly 50/50; if one fails, new traffic uses the healthy connection. One download uses one connection.':this.mode.value==='auto'?'Use Primary first. Switch to Secondary if needed, then return when Primary recovers.':this.mode.value==='wan'?'Use only your Primary connection. No automatic switching.':'Use only your Secondary connection. No automatic switching.';
-        this.orderNote.textContent=this.mode.value==='balance'?'Both connections share traffic equally. Left and right do not set priority in Load Balance.':'Primary is tried first. Secondary takes over if Primary loses internet.';
+        this.weightBox.style.display=this.mode.value==='balance'?'':'none';
+        var total=this.weights.reduce(function(sum,input){return sum+(input.disabled?0:Number(input.value)||0);},0);
+        this.weightShares.forEach(function(node,i){node.textContent=this.weights[i].disabled?'Disabled · excluded':total>0?'All healthy: '+Math.round(100*Number(this.weights[i].value)/total)+'% of new connections':'';},this);
+        this.modeNote.textContent=this.mode.value==='balance'?'Balance new connections across all enabled, healthy WANs using your weights.':this.mode.value==='auto'?'Use enabled links in Primary, Secondary, then Tertiary order. Return to the highest healthy, enabled priority.':'Use only the selected priority, with no automatic switching.';
+        this.orderNote.textContent='Default: Cellular WAN1 → Ethernet WAN2 → WiFi as WAN3. Saved custom orders are retained.';
+
     },
     saveSettings: async function() {
         if(this.saving)return;
         this.saving=true; this.saveButton.disabled=true; this.message.textContent='Saving…'; this.message.className='fo-result';
         try {
-            var r=await save(this.enable.checked?'1':'0',this.mode.value,this.primary.value,this.backup.value,this.targets.value,this.interval.value,this.fail.value,this.recover.value,this.probeTimeout.value);
+            var r=await save(this.enable.checked?'1':'0',this.mode.value,this.primary.value,this.backup.value,this.targets.value,this.interval.value,this.fail.value,this.recover.value,this.probeTimeout.value,this.tertiary.value,this.weights[0].value,this.weights[1].value,this.weights[2].value,this.disabledLinks.filter(function(n){return [this.primary.value,this.backup.value,this.tertiary.value].indexOf(n)>=0;},this).join(','));
             if(!r.success)throw new Error(r.error||'Could not save settings.');
             this.dirty=false; this.message.textContent='Saved'; this.refreshMode(); this.update(await status());
         } catch(e) { this.message.className='fo-result error'; this.message.textContent=e.message; }
@@ -220,8 +276,8 @@ return view.extend({
             var r;
             if(tests.running)r=await cancelLinkTest();
             else {
-                if(this.primary.value!==c.primary || this.backup.value!==c.backup)throw new Error('Save your connection order before testing.');
-                r=await startLinkTest(index?'secondary':'primary','1');
+                if(this.primary.value!==c.primary || this.backup.value!==c.backup || this.tertiary.value!==c.tertiary)throw new Error('Save your connection order before testing.');
+                r=await startLinkTest(['primary','secondary','tertiary'][index],'1');
             }
             if(!r.success)throw new Error(r.error||'Could not start the link test.');
             this.update(await status());
@@ -230,26 +286,28 @@ return view.extend({
     },
     updatePriorityVitals: function() {
         var s=this.lastStatus||{}, c=s.config||{}, self=this;
-        var inUse=s.active==='cell'?c.backup:s.active==='none'?null:c.primary;
+        var inUse=s.active==='cell'?c.backup:s.active==='third'?c.tertiary:s.active==='none'?null:c.primary;
         (this.priorityRefs||[]).forEach(function(r) {
-            var v=[s.wan,s.cell].find(function(v) { return v && v.iface===r.name; }) || {};
+            var excluded=self.disabledLinks.indexOf(r.name)>=0;
+            r.linkSwitch.checked=!excluded;r.switchLabel.textContent=excluded?'Disabled':'Enabled';r.card.classList.toggle('is-excluded',excluded);
+            var v=[s.wan,s.cell,s.third].find(function(v) { return v && v.iface===r.name; }) || {};
             var known=!!s.running && typeof v.up==='boolean',healthy=known && v.up && v.health==='up';
             var lanMode=self.connectionKind(r.name)==='wan' && self.wanIsLan;
             var tests=s.link_tests||{},result=(tests.results||[]).filter(function(t){return t.iface===r.name;}).sort(function(a,b){return b.timestamp-a.timestamp;})[0];
-            var activeTest=!!tests.running && ((result && result.role===tests.role) || tests.role===(r.index?'secondary':'primary'));
+            var activeTest=!!tests.running && ((result && result.role===tests.role) || tests.role===(['primary','secondary','tertiary'][r.index]));
             var readiness=s.link_connections?.[r.name],ready=readiness?readiness.ready===true:v.up===true;
-            r.testButton.disabled=!!self.testRequest || !!self.portBusy || lanMode || (!!tests.running && !activeTest) || (!activeTest && (self.primary.value!==c.primary || self.backup.value!==c.backup || !ready));
-            r.testButton.textContent=activeTest?'Cancel Test':r.index?'Test Secondary':'Test Primary';
+            r.testButton.disabled=!!self.testRequest || !!self.portBusy || lanMode || (!!tests.running && !activeTest) || (!activeTest && (excluded || (c.disabled_links||[]).indexOf(r.name)>=0 || self.primary.value!==c.primary || self.backup.value!==c.backup || self.tertiary.value!==c.tertiary || !ready));
+            r.testButton.textContent=activeTest?'Cancel Test':'Test '+['Primary','Secondary','Tertiary'][r.index];
             linkResult.render(r.testResult,result?.phase==='completed'?{timestamp:result.timestamp,download:result.download_mbps,upload:result.upload_mbps,latency:result.latency_ms,server:result.server}:null,
                 result&&result.phase!=='completed'?{message:result.phase==='failed'?result.error:result.phase==='cancelled'?'Test cancelled':result.phase==='download'?'Testing download…':result.phase==='upload'?'Testing upload…':'Finding an M-Lab server…',error:result.phase==='failed'}:null);
-            r.health.style.display=lanMode?'none':'';
-            r.lanAction.style.display=lanMode?'inline-flex':'none';
+            r.health.style.display=lanMode && !excluded?'none':'';
+            r.lanAction.style.display=lanMode && !excluded?'inline-flex':'none';
             r.lanAction.disabled=self.portBusy;
             var recovering=known && v.up && v.health==='down' && v.rtt!=='' && v.rtt!=null;
-            r.health.className='fo-pill fo-uplink-status'+(lanMode?'':healthy?' online':known && (!v.up || v.health==='down') && !recovering?' offline':'');
-            r.health.textContent=lanMode?'LAN mode':!known?'Not checked':!v.up?'Not connected':healthy?'Online':recovering?'Recovering':v.health==='down'?'No internet':'Checking…';
-            r.active.classList.toggle('visible',!!c.enabled && !s.error && (s.active==='both' || inUse===r.name));
-            r.detail.textContent=lanMode?'Tap LAN mode to use this socket for internet.':v.ip && v.ip!=='-' ? v.ip+(v.rtt?' · '+v.rtt+' ms':'') : self.connectionKind(r.name)==='wan'?'Connect your internet cable to WAN.':self.connectionKind(r.name)==='cell'?'Your mobile data connection.':r.name;
+            r.health.className='fo-pill fo-uplink-status'+(excluded || lanMode?'':healthy?' online':known && (!v.up || v.health==='down') && !recovering?' offline':'');
+            r.health.textContent=excluded?'Disabled':lanMode?'LAN mode':!known?'Not checked':!v.up?'Not connected':healthy?'Online':recovering?'Recovering':v.health==='down'?'No internet':'Checking…';
+            r.active.classList.toggle('visible',!excluded && !!c.enabled && !s.error && ((c.mode==='balance' && (s.participating||[]).indexOf(r.name)>=0) || (c.mode!=='balance' && inUse===r.name)));
+            r.detail.textContent=lanMode?'Tap LAN mode to use this socket for internet.':v.ip && v.ip!=='-' ? v.ip+(v.rtt?' · '+v.rtt+' ms':'') : self.connectionKind(r.name)==='wan'?'Connect your internet cable to WAN.':self.connectionKind(r.name)==='cell'?'Your mobile data connection.':self.connectionKind(r.name)==='wifi'?'Configure an upstream WiFi network on the WiFi as WAN page.':r.name;
         });
     },
     updatePorts: function(map,role) {
@@ -268,9 +326,10 @@ return view.extend({
     toggleWanPort: async function() {
         if(this.portBusy)return;
         var c=(this.lastStatus||{}).config||{};
-        var usesWan=(c.mode!=='cell' && this.connectionKind(c.primary)==='wan') || (c.mode!=='wan' && this.connectionKind(c.backup)==='wan');
+        var selected=c.mode==='wan'?[c.primary]:c.mode==='cell'?[c.backup]:c.mode==='third'?[c.tertiary]:[c.primary,c.backup,c.tertiary];
+        var usesWan=selected.some(function(name){return (c.disabled_links||[]).indexOf(name)<0 && this.connectionKind(name)==='wan';},this);
         if(!this.wanIsLan && c.enabled && usesWan) {
-            this.message.className='fo-result error'; this.message.textContent='Turn Failover off, or select a mode that uses only Cellular and save, before making this socket LAN.';
+            this.message.className='fo-result error'; this.message.textContent='Turn Failover off, or select a mode that does not use Ethernet WAN and save, before making this socket LAN.';
             ui.addNotification(null,E('p',{},[this.message.textContent])); return;
         }
         this.portBusy=true; this.portEntries.forEach(function(p) { if(p.isWan)p.node.disabled=true; }); this.updatePriorityVitals();
@@ -287,18 +346,19 @@ return view.extend({
     update: function(s) {
         this.lastStatus=s;
         var c=s.config||{},enabled=!!c.enabled;
+        var firstEnabled=[c.primary,c.backup,c.tertiary].find(function(name){return (c.disabled_links||[]).indexOf(name)<0;}) || c.primary;
         this.wanNotice.style.display=s.wan_is_lan?'':'none';
         this.badge.className='fo-pill'+(enabled?' online':''); this.badge.textContent=enabled?'On':'Off';
-        var active=s.active==='cell'?c.backup:c.primary;
-        this.headline.textContent=!enabled?'Failover is off':!s.running?'Starting connection checks':s.error?'Connection setup needs attention':s.active==='both'?'Using both connections':s.active==='none'?'No internet connection':'Using '+this.connectionName(active);
-        this.description.textContent=s.error||(!s.running?'Connection monitoring is stopped.':!enabled?'Arrange your connections below, then turn Failover on and save.':c.mode==='balance'?'Load Balance shares new IPv4 connections across both uplinks. If one fails, the healthy link carries new traffic.':c.mode==='auto'?'Returns to '+this.connectionName(c.primary)+' after '+c.recover_count+' healthy checks.':c.mode==='wan'?'Primary only is selected.':'Secondary only is selected.');
+        var active=s.active==='cell'?c.backup:s.active==='third'?c.tertiary:c.primary;
+        this.headline.textContent=!enabled?'Failover is off':!s.running?'Starting connection checks':s.error?'Connection setup needs attention':s.active==='balanced'?'Sharing across '+(s.participating||[]).length+' connections':s.active==='none'?'No internet connection':'Using '+this.connectionName(active);
+        this.description.textContent=s.error||(!s.running?'Connection monitoring is stopped.':!enabled?'Arrange your connections below, then turn Failover on and save.':c.mode==='balance'?'Load Balance shares new IPv4 connections across all enabled, healthy uplinks using your weights. Failed links leave the pool and recovered links rejoin automatically.':c.mode==='auto'?'Returns to '+this.connectionName(firstEnabled)+' after '+c.recover_count+' healthy checks.':c.mode==='wan'?'Primary only is selected.':c.mode==='cell'?'Secondary only is selected.':'Tertiary only is selected.');
         function details(card,title,v) {
             v=v||{}; card.replaceChildren(E('h4',{},[title]),E('div',{'class':'fo-kv'},[
                 E('span',{},['Interface']),E('span',{},[v.iface||'—']),E('span',{},['Device']),E('span',{},[v.dev==='-'?'—':v.dev||'—']),
                 E('span',{},['IPv4']),E('span',{},[v.ip==='-'?'—':v.ip||'—']),E('span',{},['Gateway']),E('span',{},[v.gateway==='-'?'—':v.gateway||'—'])
             ]));
         }
-        details(this.wanCard,'Primary · '+this.connectionName(c.primary),s.wan); details(this.cellCard,'Secondary · '+this.connectionName(c.backup),s.cell);
+        details(this.wanCard,'Primary · '+this.connectionName(c.primary),s.wan); details(this.cellCard,'Secondary · '+this.connectionName(c.backup),s.cell); details(this.thirdCard,'Tertiary · '+this.connectionName(c.tertiary),s.third);
         this.events.textContent=(s.log||[]).slice().reverse().join('\n').replace(/switch: wan -> cell/g,'switch: Primary → Secondary').replace(/switch: cell -> wan/g,'switch: Secondary → Primary')||'No events yet.';
         this.updatePriorityVitals();
     },

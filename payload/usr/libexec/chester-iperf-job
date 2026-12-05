@@ -1,0 +1,31 @@
+#!/bin/sh
+set -u
+umask 077
+dir=/tmp/chester-advanced
+req=$dir/iperf-request.json
+get() { jsonfilter -i "$req" -e "@.$1"; }
+kind=$(get kind); port=$(get port)
+lan=$(ubus call network.interface.lan status | jsonfilter -e '@["ipv4-address"][0].address')
+set -- /usr/bin/iperf3 -J -p "$port"
+limit=120
+case "$kind" in
+ iperf-server) set -- "$@" -s -1 -B "$lan" --idle-timeout 120;;
+ iperf-client)
+  host=$(get host); duration=$(get duration); mode=$(get mode); bandwidth=$(get bandwidth)
+  set -- "$@" -c "$host" -t "$duration" -b "${bandwidth}M"
+  [ "$mode" != reverse ] || set -- "$@" -R
+  [ "$mode" != udp ] || set -- "$@" -u
+  limit=$((duration+15));;
+ *) rm -f "$req"; rmdir "$dir/iperf-lock"; exit 1;;
+esac
+rm -f "$req"
+"$@" > "$dir/iperf-result.json" 2> "$dir/iperf-error" &
+child=$!
+start=$(awk '{print $22}' "/proc/$$/stat")
+printf '{"phase":"running","kind":"%s","pid":%s,"start":"%s"}\n' "$kind" "$$" "$start" > "$dir/iperf.json"
+(sleep "$limit"; kill "$child" 2>/dev/null) & timer=$!
+cleanup() { kill "$child" "$timer" 2>/dev/null || true; wait "$child" 2>/dev/null || true; wait "$timer" 2>/dev/null || true; rmdir "$dir/iperf-lock" 2>/dev/null || true; }
+trap 'cleanup; exit 0' TERM INT
+trap cleanup EXIT
+wait "$child"; rc=$?
+printf '{"phase":"completed","kind":"%s","exit_code":%s}\n' "$kind" "$rc" > "$dir/iperf.json"

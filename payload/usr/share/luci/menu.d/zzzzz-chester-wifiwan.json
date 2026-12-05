@@ -1,0 +1,3 @@
+{
+ "admin/network/wifiwan":{"title":"WiFi as WAN","order":107,"action":{"type":"view","path":"lettucepi/wifiwan"},"depends":{"acl":["luci-app-chester-wifiwan"]}}
+}

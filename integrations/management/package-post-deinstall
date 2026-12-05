@@ -1,0 +1,14 @@
+#!/bin/sh
+# Restore lightweight ROM entry points when this firmware includes them.
+for name in \
+ www/luci-static/resources/view/lettucepi/advanced.js \
+ usr/libexec/chester-advanced-install \
+ usr/share/rpcd/ucode/chester.advanced.install \
+ usr/share/rpcd/acl.d/luci-app-chester-advanced.json \
+ www/luci-static/resources/chester-ui/network-tools.css \
+ usr/share/luci/menu.d/zzzzz-chester-advanced.json; do
+ [ ! -f "/rom/$name" ] || cp -p "/rom/$name" "/$name"
+done
+rm -f /tmp/luci-indexcache /tmp/luci-indexcache.*
+/etc/init.d/rpcd restart >/dev/null 2>&1 || true
+exit 0

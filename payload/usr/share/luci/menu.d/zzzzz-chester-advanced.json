@@ -1,0 +1,1 @@
+{"admin/network/advanced":{"title":"Advanced","order":109,"action":{"type":"view","path":"lettucepi/advanced"},"depends":{"acl":["luci-app-chester-advanced"]}}}

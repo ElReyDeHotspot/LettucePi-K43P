@@ -1,0 +1,15 @@
+#!/usr/bin/ucode
+import {readfile,stat,mkdir,chmod,popen,rmdir} from 'fs';
+const DIR='/tmp/chester-advanced-install';
+function state(){let job=null;try{job=json(readfile(DIR+'/job.json')||'null');}catch(e){}return {installed:!!stat('/usr/share/chester-management/optional-package.json') && (!job || job.phase=='completed'),job:job};}
+return {'chester.advanced.install':{
+ status:{call:()=>state()},
+ install:{call:()=>{
+  if(state().installed)return {success:true};
+  mkdir(DIR,0700);chmod(DIR,0700);
+  if(!mkdir(DIR+'/lock',0700))return {success:false,error:'An Advanced installation is already running.'};
+  let p=popen('start-stop-daemon -S -b -x /usr/libexec/chester-advanced-install >/dev/null 2>&1','r');
+  if(!p){rmdir(DIR+'/lock');return {success:false,error:'Unable to start the installer.'};}
+  let rc=p.close();if(rc){rmdir(DIR+'/lock');return {success:false,error:'Unable to start the installer.'};}return {success:true};
+ }}
+}};

@@ -1,0 +1,73 @@
+#!/bin/sh
+# Front-panel policy only; do not reprogram PHY registers or change networking.
+enabled=$(uci -q get misectel.main.led_power)
+# Runtime-only snapshot restores driver-created Wi-Fi triggers after Off/On.
+# Never write LED state to flash or guess the chassis from its port count.
+state=/var/run/chester-led-state
+mkdir -p "$state"
+mkdir "$state/lock" 2>/dev/null || exit 0
+trap 'rmdir "$state/lock"' EXIT
+trap 'exit 1' HUP INT TERM
+for led in /sys/class/leds/*; do
+    [ -d "$led" ] && [ -w "$led/brightness" ] || continue
+    saved="$state/${led##*/}"
+    if [ "$enabled" = 0 ]; then
+        if [ ! -d "$saved" ]; then
+            mkdir "$saved"
+            for field in brightness trigger device_name rx tx link; do
+                [ ! -r "$led/$field" ] || cat "$led/$field" > "$saved/$field"
+            done
+        fi
+        [ ! -w "$led/trigger" ] || printf 'none\n' > "$led/trigger"
+        printf '0\n' > "$led/brightness"
+        continue
+    fi
+    if [ -d "$saved" ]; then
+        if [ -r "$saved/trigger" ] && [ -w "$led/trigger" ]; then
+            original=$(sed -n 's/.*\[\([^]]*\)\].*/\1/p' "$saved/trigger")
+            [ -n "$original" ] || original=$(cat "$saved/trigger")
+            [ -z "$original" ] || printf '%s\n' "$original" > "$led/trigger"
+        fi
+        for field in device_name rx tx link brightness; do
+            [ ! -r "$saved/$field" ] || [ ! -w "$led/$field" ] || cat "$saved/$field" > "$led/$field"
+        done
+        rm -f "$saved/brightness" "$saved/trigger" "$saved/device_name" "$saved/rx" "$saved/tx" "$saved/link"
+        rmdir "$saved"
+    fi
+    [ -r "$led/trigger" ] || continue
+    trigger=$(sed -n 's/.*\[\([^]]*\)\].*/\1/p' "$led/trigger")
+    [ -n "$trigger" ] || trigger=$(cat "$led/trigger")
+    case "$trigger" in
+        netdev)
+            # Keep Ethernet traffic indication on both chassis; suppress only
+            # known Wi-Fi/cellular panel activity. Unknown devices retain their
+            # vendor policy. Port count is not a reliable hardware identifier.
+            device=$(cat "$led/device_name" 2>/dev/null)
+            case "$device" in
+                lan[0-9]*|wan|wan[0-9]*|eth[0-9]*|en[opsx]*|switch[0-9]*) activity=1 ;;
+                phy[0-9]*|wlan[0-9]*|ra[0-9]*|rai[0-9]*|rmnet*|wwan*|usb[0-9]*|mhi*) activity=0 ;;
+                *) continue ;;
+            esac
+            for field in rx tx; do
+                [ ! -w "$led/$field" ] || printf '%s\n' "$activity" > "$led/$field"
+            done
+            [ ! -w "$led/link" ] || printf '1\n' > "$led/link"
+            ;;
+        phy[0-9]*tpt|phy[0-9]*rx|phy[0-9]*tx)
+            # Strip the trailing activity suffix while keeping the PHY number.
+            radio=$(printf '%s\n' "$trigger" | sed 's/\(tpt\|rx\|tx\)$/radio/')
+            if grep -qw "$radio" "$led/trigger"; then
+                printf '%s\n' "$radio" > "$led/trigger"
+            else
+                # A driver without a radio-state trigger must not keep blinking.
+                printf 'none\n' > "$led/trigger"
+                cat "$led/max_brightness" > "$led/brightness"
+            fi
+            ;;
+        heartbeat|timer|pattern)
+            printf 'none\n' > "$led/trigger"
+            cat "$led/max_brightness" > "$led/brightness"
+            ;;
+    esac
+done
+exit 0

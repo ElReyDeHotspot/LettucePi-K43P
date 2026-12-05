@@ -1,0 +1,26 @@
+[
+  {
+    "name": "travelmate",
+    "version": "2.4.9-r6",
+    "feed": "packages",
+    "file": "travelmate-2.4.9-r6.apk",
+    "sha256": "d003528191d26a3feec69aa2dbc9371d31b3f150f178bfec384e472b55e89f21",
+    "license": "GPL-3.0-or-later"
+  },
+  {
+    "name": "iwinfo",
+    "version": "2026.05.26~66bdd1a0-r1",
+    "feed": "base",
+    "file": "iwinfo-2026.05.26~66bdd1a0-r1.apk",
+    "sha256": "0032a4c40aa523b2dd5284d61d82c854d3e96231d521236f083bd631db0a14a8",
+    "license": "GPL-2.0"
+  },
+  {
+    "name": "rpcd-mod-rpcsys",
+    "version": "2026.10.04~d99f703e-r1",
+    "feed": "base",
+    "file": "rpcd-mod-rpcsys-2026.10.04~d99f703e-r1.apk",
+    "sha256": "ab58d0030ccc7b0d1f05c36e8bf0ba9ef08d81e588bdb233fe269cc677d8cd0c",
+    "license": "ISC"
+  }
+]

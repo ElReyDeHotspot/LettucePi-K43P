@@ -1,0 +1,7 @@
+{
+ "luci-app-chester-wifiwan":{
+  "description":"Configure WiFi as WAN without exposing passwords or arbitrary UCI writes",
+  "read":{"ubus":{"chester.wifiwan":["status"]}},
+  "write":{"ubus":{"chester.wifiwan":["scan","configure","confirm"]}}
+ }
+}

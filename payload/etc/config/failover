@@ -1,0 +1,21 @@
+config failover 'main'
+	option enabled '0'
+	# New-install order: Cellular WAN1, Ethernet WAN2, WiFi as WAN3.
+	# wan/cell/third select the Primary/Secondary/Tertiary position.
+	option mode 'auto'
+	option primary 'cellular'
+	option backup 'wan'
+	option tertiary 'wifiwan'
+	option primary_weight '1'
+	option backup_weight '1'
+	option tertiary_weight '1'
+	list target '1.1.1.1'
+	list target '8.8.8.8'
+	list target '9.9.9.9'
+	# seconds between checks
+	option interval '2'
+	# consecutive failed checks before switching to cellular
+	option fail_count '1'
+	# consecutive good checks before switching back to WAN
+	option recover_count '3'
+	option timeout '1'

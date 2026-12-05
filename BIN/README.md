@@ -1,16 +1,14 @@
 # K43P BIN firmware
 
-Current full firmware: **BIN67**, 28.125 MiB.
+Current full firmware: **BIN68**.
 
-[Download BIN67](67-2026-11-29-ChesterK43P-25.12.bin) · [Changelog](../CHANGELOG.md)
+[Download BIN68](68-2026-12-04-ChesterK43P-25.12.bin) · [Changelog](../CHANGELOG.md)
 
-SHA-256: `3ecdada8828e57377ce7afa13231f997dd8372b31a9f432a3d4020d20e8ecefc`
+SHA-256: `129005764ef6b21323897c216e9e00c87af18976f11458cccb60d57d2bcc6857`
 
-Adds Skip Setup to Quick Start. Skipping keeps current settings and opens Overview.
-Includes the committed BIN66 firmware/update fixes and retains vendor kernels,
-modem profiles and matching modules. Local image, payload, kernel/profile,
-permission and updater recovery checks passed; BIN67 has not been flashed or boot-tested.
+Adds the Live Traffic dashboard and domain-based service recognition, three-link
+failover with Cellular first by default, WiFi as WAN and Scheduled Reboot.
+Failover controls now match Guest Network styling. Live Traffic is optional;
+SNMP, NETCONF and iperf3 remain deferred on K43P. Keep settings for routine upgrades.
 
-For K43/K43P only. Keep settings enabled for a normal upgrade.
-Previous [BIN66](66-2026-11-27-ChesterK43P-25.12.bin), BIN65 and older published
-download paths remain available.
+Previous BIN67 and all older published image paths remain available.

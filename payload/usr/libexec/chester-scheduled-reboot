@@ -1,0 +1,5 @@
+#!/bin/sh
+# Re-read timezone for each invocation; rpcd/crond may retain an older TZ.
+TZ="$(/usr/bin/ucode /usr/share/ucode/chester/reboot-cli.uc timezone)" || exit 1
+export TZ="${TZ:-UTC0}"
+exec /usr/bin/ucode /usr/share/ucode/chester/reboot-cli.uc "$@"

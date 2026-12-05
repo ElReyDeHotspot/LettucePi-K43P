@@ -1,0 +1,17 @@
+#!/bin/sh
+# The backend must subscribe before a controller can submit a configuration.
+set -eu
+attempt=0
+while [ "$attempt" -lt 20 ]; do
+    if /usr/libexec/chester-netconf-backend --ready; then
+        /usr/libexec/chester-netconf-server -d -v 1 &
+        server=$!
+        trap 'kill "$server" 2>/dev/null || true; wait "$server" || true' EXIT
+        trap 'exit 0' TERM INT
+        while kill -0 "$server" 2>/dev/null && /usr/libexec/chester-netconf-backend --ready; do sleep 1; done
+        exit 1
+    fi
+    attempt=$((attempt + 1))
+    sleep 1
+done
+exit 1

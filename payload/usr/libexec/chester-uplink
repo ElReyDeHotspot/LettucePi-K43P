@@ -1,0 +1,14 @@
+#!/usr/bin/ucode
+'use strict';
+import {cursor} from 'uci';
+import {connect} from 'ubus';
+import {resolve,snapshot,config,valid_name} from '/usr/share/ucode/chester/uplink.uc';
+let ctx=cursor(),bus=connect(),dump=bus?.call('network.interface','dump',{})?.interface || [];
+let action=ARGV[0] || 'snapshot';
+if(action=='snapshot') {print(sprintf('%J\n',snapshot(ctx,dump)));exit(0);}
+let name=ARGV[1];
+if(!valid_name(name)) exit(2);
+let info=resolve(ctx,dump,name);
+if(action=='fields') print(sprintf('%d %s %s %s %s\n',info.ready?1:0,info.device || '-',info.gateway || '-',info.address || '-',info.resolved || '-'));
+else if(action=='json') print(sprintf('%J\n',info));
+else exit(2);

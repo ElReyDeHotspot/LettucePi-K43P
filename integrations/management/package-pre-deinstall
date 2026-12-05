@@ -1,0 +1,4 @@
+#!/bin/sh
+/etc/init.d/chester_management stop >/dev/null 2>&1 || true
+/etc/init.d/chester_management disable >/dev/null 2>&1 || true
+exit 0

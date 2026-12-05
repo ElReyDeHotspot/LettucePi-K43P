@@ -1,0 +1,6 @@
+#!/bin/sh
+/usr/libexec/chester-advanced-package-setup || exit 1
+rm -f /tmp/luci-indexcache /tmp/luci-indexcache.*
+/etc/init.d/rpcd restart >/dev/null 2>&1 || true
+# No management service is enabled or started by installation.
+exit 0

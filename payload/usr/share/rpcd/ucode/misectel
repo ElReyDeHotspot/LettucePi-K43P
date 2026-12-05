@@ -1095,11 +1095,14 @@ const methods = {
 			// indicators keep whatever brightness they were left at, so they
 			// are cleared explicitly.
 			if (on) {
+				readCommandOutput('/usr/libexec/chester-led-steady >/dev/null 2>&1');
 				readCommandOutput('/etc/init.d/qmodem_led start >/dev/null 2>&1');
 				readCommandOutput('/etc/init.d/led restart >/dev/null 2>&1');
+				readCommandOutput('/usr/libexec/chester-led-steady >/dev/null 2>&1');
 			} else {
+				readCommandOutput('/usr/libexec/chester-led-steady >/dev/null 2>&1');
 				readCommandOutput('/etc/init.d/qmodem_led stop >/dev/null 2>&1');
-				readCommandOutput('for l in /sys/class/leds/*; do echo none > "$l/trigger" 2>/dev/null; echo 0 > "$l/brightness" 2>/dev/null; done');
+				readCommandOutput('/usr/libexec/chester-led-steady >/dev/null 2>&1');
 			}
 			return { success: true, enabled: on };
 		}

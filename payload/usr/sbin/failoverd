@@ -1,0 +1,332 @@
+#!/bin/sh
+# Failover and weighted connection balancing across three configurable uplinks.
+# Health = any target answers a ping sent OUT that interface (ping -I <dev>).
+# K45P adaptation: select an uplink in policy table 222, with connected LAN
+# routes copied into it. netifd's main routing table is never changed.
+. /lib/functions.sh
+. /usr/share/libubox/jshn.sh
+
+STATUS=/tmp/failover.json
+LOG=/tmp/failover.log
+PROTO=222
+TABLE=222
+RULE=22222
+route_error=""
+TRIG=/tmp/failover.kick
+
+wan_state=unknown; wan_ok=0; wan_bad=0; wan_rtt=""
+cell_state=unknown; cell_ok=0; cell_bad=0; cell_rtt=""
+third_state=unknown; third_ok=0; third_bad=0; third_rtt=""
+active=wan; switches=0; last_switch=0; since=$(date +%s)
+
+log() {
+	logger -t failover "$*"
+	echo "$(date '+%F %T') $*" >> $LOG
+	tail -n 40 $LOG > $LOG.t && mv $LOG.t $LOG
+}
+
+add_target() { targets="$targets $1"; }
+add_disabled() { disabled_links="$disabled_links $1"; }
+load_cfg() {
+	local old_primary="$primary" old_backup="$backup" old_tertiary="$tertiary"
+	local old_disabled="$disabled_links"
+	config_load failover
+	config_get enabled main enabled 0
+	config_get mode main mode auto
+	config_get primary main primary cellular
+	config_get backup main backup wan
+	config_get tertiary main tertiary wifiwan
+	disabled_links=""; config_list_foreach main disabled_link add_disabled
+	w_enabled=1; c_enabled=1; t_enabled=1
+	case " $disabled_links " in *" $primary "*) w_enabled=0;; esac
+	case " $disabled_links " in *" $backup "*) c_enabled=0;; esac
+	case " $disabled_links " in *" $tertiary "*) t_enabled=0;; esac
+	config_get primary_weight main primary_weight 1
+	config_get backup_weight main backup_weight 1
+	config_get tertiary_weight main tertiary_weight 1
+	# Reject invalid hand-edited weights before passing them to routing arithmetic.
+	for key in primary_weight backup_weight tertiary_weight; do
+		eval "value=\$$key"
+		case "$value" in ''|*[!0-9]*|0*|????*) eval "$key=1";; *)
+			[ "$value" -ge 1 ] && [ "$value" -le 100 ] || eval "$key=1";; esac
+	done
+	config_get interval main interval 2
+	config_get fail_count main fail_count 1
+	config_get recover_count main recover_count 3
+	config_get timeout main timeout 1
+	targets=""; config_list_foreach main target add_target
+	[ -n "$targets" ] || targets="1.1.1.1 8.8.8.8"
+	case "$mode" in auto|balance|wan|cell|third) ;; *) mode=auto ;; esac
+	# Health counters belong to interfaces, not the left/right position.
+	# Recheck a newly assigned primary immediately instead of carrying an
+	# unplugged WAN's failure history onto an already healthy cellular link.
+	if [ "$primary" != "$old_primary" ] || [ "$backup" != "$old_backup" ] || [ "$tertiary" != "$old_tertiary" ] || [ "$disabled_links" != "$old_disabled" ]; then
+		wan_state=unknown; wan_ok=0; wan_bad=0; wan_rtt=""
+		cell_state=unknown; cell_ok=0; cell_bad=0; cell_rtt=""; active=wan
+		third_state=unknown; third_ok=0; third_bad=0; third_rtt=""
+	fi
+}
+
+# Exclude administratively disabled links without changing netifd or the modem.
+# Clear stale health so re-enabling starts with fresh probes.
+mask_disabled_links() {
+    [ "${w_enabled:-1}" = 1 ] || { w_up=0; w_dev=-; wan_state=disabled; wan_ok=0; wan_bad=0; wan_rtt=""; }
+    [ "${c_enabled:-1}" = 1 ] || { c_up=0; c_dev=-; cell_state=disabled; cell_ok=0; cell_bad=0; cell_rtt=""; }
+    [ "${t_enabled:-1}" = 1 ] || { t_up=0; t_dev=-; third_state=disabled; third_ok=0; third_bad=0; third_rtt=""; }
+    return 0
+}
+
+# iface -> "up dev gw ip"
+iface_info() {
+	/usr/libexec/chester-uplink fields "$1" 2>/dev/null || echo '0 - - - -'
+}
+
+# probe <dev> -> sets RTT (ms); returns 0 if any target answered
+probe() {
+    local t out dir pids="" pid answer rc=1
+    RTT=""
+    dir=$(mktemp -d /tmp/failover-probe.XXXXXX) || return 1
+    mkfifo "$dir/reply" || { rm -rf "$dir"; return 1; }
+    exec 7<> "$dir/reply"
+    # First reply wins. One shared deadline bounds a dead connection,
+    # regardless of how many health-check targets are configured.
+    for t in $targets; do
+        (
+            out=$(ping -q -c1 -W "$timeout" -I "$1" "$t" 2>/dev/null) || exit 0
+            out=$(echo "$out" | sed -n 's#.*= [0-9.]*/\([0-9.]*\)/.*#\1#p' | cut -d. -f1)
+            printf 'OK:%s\n' "$out" >&7
+        ) &
+        pids="$pids $!"
+    done
+    (sleep "$timeout"; printf 'TIMEOUT\n' >&7) &
+    pids="$pids $!"
+    until IFS= read -r answer <&7; do :; done
+    case "$answer" in OK:*) RTT=${answer#OK:}; rc=0 ;; esac
+    for pid in $pids; do kill "$pid" 2>/dev/null || true; done
+    for pid in $pids; do wait "$pid" 2>/dev/null || true; done
+    exec 7>&-
+    rm -rf "$dir"
+    return "$rc"
+}
+
+clear_route() {
+    /usr/libexec/chester-load-balance clear
+    ip -4 rule del priority "$RULE" lookup "$TABLE" 2>/dev/null || true
+    ip -4 route flush table "$TABLE" proto "$PROTO" 2>/dev/null || true
+}
+
+# Keep bound probes outside the selected-uplink policy. The ownership file
+# permits exact cleanup without deleting unrelated policy rules.
+clear_probe_routes() {
+    local priority dev
+    if [ -f /tmp/failover.probes ]; then
+        while read -r priority dev; do
+            case "$priority" in 22210|22211|22212) ;; *) continue;; esac
+            case "$dev" in ''|*[!a-zA-Z0-9_.:-]*) continue;; esac
+            ip -4 rule del priority "$priority" oif "$dev" lookup main 2>/dev/null || true
+        done < /tmp/failover.probes
+        rm -f /tmp/failover.probes
+    fi
+}
+probe_routes() {
+    local priority=22210 dev existing
+    clear_probe_routes
+    for dev in "$w_dev" "$c_dev" "$t_dev"; do
+        case "$dev" in ''|-) priority=$((priority+1)); continue;; *[!a-zA-Z0-9_.:-]*) return 1;; esac
+        existing=$(ip -4 rule show | grep "^$priority:" || true)
+        [ -z "$existing" ] || { route_error='Health-check routing priority is already in use'; return 1; }
+        ip -4 rule add priority "$priority" oif "$dev" lookup main || return 1
+        printf '%s %s\n' "$priority" "$dev" >> /tmp/failover.probes
+        priority=$((priority+1))
+    done
+}
+
+apply_route() {
+    local dev gw up existing route
+    route_error=""
+    /usr/libexec/chester-load-balance clear
+    case "$1" in
+        cell) dev=$c_dev; gw=$c_gw; up=$c_up;;
+        third) dev=$t_dev; gw=$t_gw; up=$t_up;;
+        none) dev=-; gw=-; up=0;;
+        *) dev=$w_dev; gw=$w_gw; up=$w_up;;
+    esac
+    existing=$(ip -4 rule show | grep "^$RULE:" | grep -v "lookup $TABLE" || true)
+    [ -z "$existing" ] || { route_error="Routing priority is already in use"; return 1; }
+    existing=$(ip -4 route show table "$TABLE" 2>/dev/null | grep -v "proto $PROTO" || true)
+    [ -z "$existing" ] || { route_error="Routing table is already in use"; return 1; }
+    # Own a separate policy table. The main table and netifd routes stay intact.
+    ip -4 route flush table "$TABLE" proto "$PROTO" 2>/dev/null || true
+    ip -4 route show table main | grep -v '^default ' | sed 's/ proto [^ ]*//' |
+    while IFS= read -r route; do
+        [ -n "$route" ] && ip -4 route add table "$TABLE" $route proto "$PROTO" 2>/dev/null
+    done
+    if [ "$up" = 1 ] && [ "$dev" != - ]; then
+        if [ "$gw" != - ] && [ "$gw" != 0.0.0.0 ]; then
+            ip -4 route add table "$TABLE" default via "$gw" dev "$dev" proto "$PROTO" || { route_error="Cannot select uplink"; clear_route; return 1; }
+        else
+            ip -4 route add table "$TABLE" default dev "$dev" proto "$PROTO" || { route_error="Cannot select uplink"; clear_route; return 1; }
+        fi
+    else
+        ip -4 route add unreachable default table "$TABLE" proto "$PROTO"
+    fi
+    ip -4 rule show | grep -q "^$RULE:.*lookup $TABLE" || ip -4 rule add priority "$RULE" lookup "$TABLE"
+}
+
+set_active() {
+	[ "$1" = "$active" ] && return
+	log "switch: $active -> $1 ($2)"
+	active=$1; switches=$((switches+1)); last_switch=$(date +%s)
+
+
+}
+
+write_status() {
+	local t l
+	json_init
+	json_add_boolean running 1
+	json_add_boolean enabled "$enabled"
+	json_add_string error "$route_error"
+	json_add_string mode "$mode"
+	json_add_array participating
+	if [ "$enabled" = 1 ] && [ "$mode" = balance ]; then
+		[ "$wan_state" != up ] || json_add_string "" "$primary"
+		[ "$cell_state" != up ] || json_add_string "" "$backup"
+		[ "$third_state" != up ] || json_add_string "" "$tertiary"
+	fi
+	json_close_array
+	json_add_string active "$active"
+	json_add_int switches "$switches"
+	json_add_int last_switch "$last_switch"
+	json_add_int since "$since"
+	json_add_int now "$(date +%s)"
+	json_add_int interval "$interval"
+	json_add_int fail_count "$fail_count"
+	json_add_int recover_count "$recover_count"
+	json_add_int timeout "$timeout"
+	json_add_array targets
+	for t in $targets; do json_add_string "" "$t"; done
+	json_close_array
+	json_add_object wan
+	json_add_string iface "$primary"; json_add_boolean up "$w_up"; json_add_string dev "$w_dev"
+	json_add_string gateway "$w_gw"; json_add_string ip "$w_ip"; json_add_string health "$wan_state"
+	json_add_string rtt "$wan_rtt"; json_add_int fails "$wan_bad"; json_add_int oks "$wan_ok"
+	json_close_object
+	json_add_object cell
+	json_add_string iface "$backup"; json_add_boolean up "$c_up"; json_add_string dev "$c_dev"
+	json_add_string gateway "$c_gw"; json_add_string ip "$c_ip"; json_add_string health "$cell_state"
+	json_add_string rtt "$cell_rtt"
+	json_close_object
+	json_add_object third
+	json_add_string iface "$tertiary"; json_add_boolean up "$t_up"; json_add_string dev "$t_dev"
+	json_add_string gateway "$t_gw"; json_add_string ip "$t_ip"; json_add_string health "$third_state"
+	json_add_string rtt "$third_rtt"
+	json_close_object
+	json_add_array log
+	if [ -f $LOG ]; then
+		tail -n 15 $LOG > /tmp/failover.lt
+		while IFS= read -r l; do json_add_string "" "$l"; done < /tmp/failover.lt
+	fi
+	json_close_array
+	json_dump > $STATUS.t && mv $STATUS.t $STATUS
+}
+
+cleanup() {
+	clear_route
+	clear_probe_routes
+	echo '{"running":false}' > $STATUS
+	exit 0
+}
+trap cleanup INT TERM
+
+clear_route
+clear_probe_routes
+load_cfg
+log "started (mode=$mode, primary=$primary, backup=$backup)"
+
+while :; do
+	load_cfg
+	set -- $(iface_info "$primary"); w_up=$1 w_dev=$2 w_gw=$3 w_ip=$4
+	set -- $(iface_info "$backup");  c_up=$1 c_dev=$2 c_gw=$3 c_ip=$4
+	set -- $(iface_info "$tertiary"); t_up=$1 t_dev=$2 t_gw=$3 t_ip=$4
+	mask_disabled_links
+	if [ "$enabled" = 1 ] && ! probe_routes; then clear_route; write_status; sleep "$interval"; continue; fi
+
+	if [ "$w_up" = 1 ] && [ "$w_dev" != - ] && probe "$w_dev"; then
+		wan_rtt=$RTT; wan_ok=$((wan_ok+1)); wan_bad=0
+	else
+		wan_rtt=""; wan_bad=$((wan_bad+1)); wan_ok=0
+	fi
+	[ "$w_up" = 1 ] || wan_bad=$fail_count
+	[ "$wan_bad" -ge "$fail_count" ] && wan_state=down
+	[ "$wan_ok" -ge "$recover_count" ] && wan_state=up
+	[ "$wan_state" = unknown ] && [ "$wan_ok" -ge 1 ] && wan_state=up
+
+	if [ "$c_up" = 1 ] && [ "$c_dev" != - ] && probe "$c_dev"; then
+		cell_rtt=$RTT; cell_ok=$((cell_ok+1)); cell_bad=0
+	else
+		cell_rtt=""; cell_bad=$((cell_bad+1)); cell_ok=0
+	fi
+
+	[ "$c_up" = 1 ] || cell_bad=$fail_count
+	[ "$cell_bad" -ge "$fail_count" ] && cell_state=down
+	[ "$cell_ok" -ge "$recover_count" ] && cell_state=up
+	[ "$cell_state" = unknown ] && [ "$cell_ok" -ge 1 ] && cell_state=up
+
+	if [ "$t_up" = 1 ] && [ "$t_dev" != - ] && probe "$t_dev"; then
+		third_rtt=$RTT; third_ok=$((third_ok+1)); third_bad=0
+	else
+		third_rtt=""; third_bad=$((third_bad+1)); third_ok=0
+	fi
+	[ "$t_up" = 1 ] || third_bad=$fail_count
+	[ "$third_bad" -ge "$fail_count" ] && third_state=down
+	[ "$third_ok" -ge "$recover_count" ] && third_state=up
+	[ "$third_state" = unknown ] && [ "$third_ok" -ge 1 ] && third_state=up
+	mask_disabled_links
+
+	if [ "$enabled" != 1 ]; then
+		set_active wan "failover disabled"
+	else
+		case "$mode" in
+		balance)
+			healthy=0
+			for state in "$wan_state" "$cell_state" "$third_state"; do [ "$state" != up ] || healthy=$((healthy+1)); done
+			if [ "$healthy" -gt 1 ]; then set_active balanced "$healthy healthy connections sharing traffic"
+			elif [ "$cell_state" = up ]; then set_active cell "Only Secondary has internet"
+			elif [ "$wan_state" = up ]; then set_active wan "Only Primary has internet"
+			elif [ "$third_state" = up ]; then set_active third "Only Tertiary has internet"
+			else set_active none "No healthy internet connection"; fi ;;
+		wan)  if [ "${w_enabled:-1}" = 1 ]; then set_active wan "forced by user"; else set_active none "Primary disabled"; fi ;;
+		cell) if [ "${c_enabled:-1}" = 1 ]; then set_active cell "forced by user"; else set_active none "Secondary disabled"; fi ;;
+		third) if [ "${t_enabled:-1}" = 1 ]; then set_active third "forced by user"; else set_active none "Tertiary disabled"; fi ;;
+		auto)
+			if [ "$wan_state" = up ]; then set_active wan "Primary healthy"
+			elif [ "$cell_state" = up ]; then set_active cell "Secondary has internet"
+			elif [ "$third_state" = up ]; then set_active third "Tertiary has internet"
+			else set_active none "No healthy internet connection"; fi ;;
+		esac
+	fi
+	# re-assert our route (the cellular gateway can change on re-dial)
+	if [ "$enabled" = 1 ] && [ "$mode" = balance ] ; then
+        ip -4 rule del priority "$RULE" lookup "$TABLE" 2>/dev/null || true
+        w_ready=0; c_ready=0; t_ready=0
+        [ "$wan_state" = up ] && w_ready=1
+        [ "$cell_state" = up ] && c_ready=1
+        [ "$third_state" = up ] && t_ready=1
+        route_error=$(/usr/libexec/chester-load-balance apply "$w_dev" "$w_gw" "$w_ready" "$primary_weight" "$c_dev" "$c_gw" "$c_ready" "$backup_weight" "$t_dev" "$t_gw" "$t_ready" "$tertiary_weight" 2>&1)
+        route_rc=$?
+        if [ "$route_rc" != 0 ]; then
+            [ -n "$route_error" ] || route_error="Cannot apply load balancing"
+            # Keep an explicit blocking policy rather than fall through to main.
+            saved_error=$route_error; apply_route none; route_error=$saved_error
+        fi
+    elif [ "$enabled" = 1 ]; then apply_route "$active"
+    else clear_route; clear_probe_routes; route_error=""; fi
+
+	write_status
+	i=0
+	while [ $i -lt "$interval" ]; do
+		[ -f $TRIG ] && { rm -f $TRIG; break; }
+		sleep 1; i=$((i+1))
+	done
+done

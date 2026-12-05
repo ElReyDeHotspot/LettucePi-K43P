@@ -1,0 +1,8 @@
+#!/usr/bin/ucode
+import {status,scan,start,confirm} from '/usr/share/ucode/chester/wifiwan-runtime.uc';
+return {'chester.wifiwan':{
+ status:{call:()=>status()},
+ scan:{args:{radio:'String'},call:r=>scan(r.args.radio)},
+ configure:{args:{enabled:'String',radio:'String',ssid:'String',bssid:'String',security:'String',key:'String',keep_key:'String',hidden:'String'},call:r=>start(r.args)},
+ confirm:{args:{id:'String'},call:r=>confirm(r.args.id)}
+}};

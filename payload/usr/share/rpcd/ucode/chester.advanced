@@ -1,0 +1,7 @@
+#!/usr/bin/ucode
+import {status,start,stopiperf} from '/usr/share/ucode/chester/advanced.uc';
+return {'chester.advanced':{
+ status:{call:()=>status()},
+ configure:{args:{kind:'String',enabled:'String',username:'String',role:'String',auth:'String',privacy:'String',public_key:'String',host:'String',port:'String',duration:'String',mode:'String',bandwidth:'String'},call:r=>start(r.args)},
+ iperf_stop:{call:()=>stopiperf()}
+}};

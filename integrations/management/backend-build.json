@@ -1,0 +1,31 @@
+{
+  "sysrepo": "3.7.11",
+  "libyang": "3.13.6",
+  "source_sha256": "5c35f9ea1d066ce816715d8700266360fcb67e1f30a8c237392ad9fd81fcc864",
+  "build_script_sha256": "d4070cb7546b45f485b03b7a8787678cb2bb4af1713f3920460633b103544444",
+  "binary_sha256": "c063568fc8857d8ec33befc0d623ed090e2fa90ac2ea4859ff067dcacfcbab60",
+  "server_sha256": "7e923e2e60283ff1f696bb2fb1fe3162bc3d7f48c3c12135d7b60b531e3fac85",
+  "server_sources": {
+    "compat/check_includes.sh": "6e84dafc4f70bc8a3a0f886ed137ae0317e263abec984dc1050e30e940915240",
+    "compat/compat.c": "44e99cf19c6e9d67ba60ec79582d148dcab1666cd225fa8b3a60a8340b2dab8e",
+    "compat/compat.h": "fa332922d6912329a92a18c5d0784e058bb1c6d281f9af85a329c5ddce64a455",
+    "compat/compat.h.in": "bf01c829282519a38474459389ee615a03946bd5dc32189beb446ae6576dfc34",
+    "config.h": "8e51f969b15b303f6846fbe49ffca4bb4b94a11fd2f64ee83d1ed0fa7dd373cb",
+    "src/common.c": "ff9724e291e468d0349262382f099ef696d32171a7dc95a9a03f868e39a63b50",
+    "src/common.h": "5f63bf3ba97aab057878abd6f421e7bd21ee0b1d779dcbef3c3fca168f116fa5",
+    "src/config.h.in": "9c77f90f2a4827db494a15dda4eee3ca3d0374887b872bee2f6ede3cc8c4802e",
+    "src/log.c": "c84dfcac1007d6c838a19ef9f50bca6cdab5a46e0d4bfe4194f99524116c3d9b",
+    "src/log.h": "483e75fbed7b432b17d362283aaba654dc6dcf7663ec2bbe578a061b447a073a",
+    "src/main.c": "d049a5ff11bb7b7ae97ddb030d1653940c142e34d885d6d2dffaccb8630aad0b",
+    "src/netconf.c": "c91a10d033db41e065f3f869f66ccd8a517fe5edd5c9057b7bd6f6352f85e2a5",
+    "src/netconf.h": "b3aa41bb0e402a81439141b9d36ccfc4aaaa6cee4583bdf7e709bd5243e21d67",
+    "src/netconf_confirmed_commit.c": "0cedb7adf27349ef35a1860202d319365edb7563381839d05a163f23660565e6",
+    "src/netconf_confirmed_commit.h": "24fdd7a1079271009d6a183027d30d93d92568ffcf7e1a27a2a4075f8848dd84",
+    "src/netconf_monitoring.c": "63501c4ce3f6c28df30e08d6b7bf3405ae0552cab12eecc71c38ddfc125005d6",
+    "src/netconf_monitoring.h": "2db7d431db04da5d22e413aa2c774cab644d5f8e9bd8e6fb88413a7cd499d2f6",
+    "src/netconf_nmda.c": "113e0d8ff0f89c9bfd19a7170ba485a973354e5214ab6181138c547bf88dff87",
+    "src/netconf_nmda.h": "6dac138caeaa679676c13fe5a352364e552016c4af13a012733da103eece6437",
+    "src/netconf_subscribed_notifications.c": "69d2e195ef421811bc966df89306b7acc313359e9dbebfd017d3c07ece216d75",
+    "src/netconf_subscribed_notifications.h": "d6accf598c13e1f83a928902691de00a90225469a9d945afd832ec3e6380f071"
+  }
+}

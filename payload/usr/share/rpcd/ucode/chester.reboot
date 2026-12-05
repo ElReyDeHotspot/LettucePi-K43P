@@ -1,0 +1,20 @@
+#!/usr/bin/ucode
+import {popen} from 'fs';
+import {validate} from '/usr/share/ucode/chester/reboot.uc';
+function call(command) {
+	let p=popen('/usr/libexec/chester-scheduled-reboot '+command,'r');
+	if (!p) return {success:false,error:'Scheduled reboot service unavailable.'};
+	let text=p.read('all'),code=p.close();
+	try { if (code==0) return json(text); } catch(e) {}
+	return {success:false,error:'Could not read scheduled reboot settings.'};
+};
+return {'chester.reboot': {
+	status: {call: () => call('status')},
+	configure: {args: {enabled:'String',repeat:'String',time:'String',days:'String'},
+		call: request => {
+			let a=request.args,error=validate(a);
+			if (error) return {success:false,error:error};
+			// All four fields are restricted to finite enums/digits/commas/colon.
+			return call('configure '+join(' ',[a.enabled,a.repeat,a.time,a.days]));
+		}}
+}};

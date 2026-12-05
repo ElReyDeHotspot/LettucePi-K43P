@@ -1,0 +1,110 @@
+#!/bin/sh
+# Explicit, local-root provisioning. Nothing here runs during image preparation.
+set -eu
+umask 077
+set -f
+cfg=chester_management.main
+data=/etc/chester-management
+runtime=/var/run/chester-management
+models=/usr/share/chester-management/modules
+value() { uci -q get "$cfg.$1" || true; }
+fail() { echo "$*" >&2; exit 1; }
+check_bind() {
+    bind=$(value bind_address)
+    # Only the current LAN IPv4 address. No wildcard, WAN or IPv6 listener.
+    lan=$(ubus call network.interface.lan status | jsonfilter -e '@["ipv4-address"][0].address')
+    [ -n "$lan" ] && [ "$bind" = "$lan" ] && [ "$bind" != 0.0.0.0 ] || fail 'Set bind_address to the current LAN IPv4 address first.'
+}
+mkdir -p "$data" "$runtime"
+chmod 700 "$data" "$runtime"
+case "${1:-help}" in
+check-bind) check_bind;;
+snmp-user|snmp-user-stdin)
+    [ "$#" = 3 ] || fail 'Usage: chester-management snmp-user USER monitor|operator'
+    user=$2; role=$3
+    echo "$user" | grep -Eq '^[a-zA-Z][a-zA-Z0-9_-]{0,31}$' || fail 'Invalid username.'
+    case "$role" in monitor) write=0;; operator) write=1;; *) fail 'Invalid role.';; esac
+    [ "$(value snmp_enabled)" != 1 ] || fail 'Disable SNMP before provisioning.'
+    [ ! -e "$data/snmp/snmpd.conf" ] || fail 'SNMP is already provisioned; disable and remove its state explicitly to rotate the user.'
+    if [ "$1" = snmp-user-stdin ]; then
+        # Root-only job worker supplies two validated lines; no secret argv.
+        IFS= read -r auth
+        IFS= read -r privacy
+    else
+        [ -t 0 ] || fail 'Provision SNMP from an interactive root terminal.'
+        printf 'SNMPv3 SHA-256 authentication passphrase: ' >&2
+        IFS= read -r -s auth; echo >&2
+        printf 'SNMPv3 AES privacy passphrase: ' >&2
+        IFS= read -r -s privacy; echo >&2
+    fi
+    # Restrict config-file syntax without exposing either secret in argv/logs.
+    for secret in "$auth" "$privacy"; do
+        [ "${#secret}" -ge 12 ] && [ "${#secret}" -le 64 ] || fail 'Use 12 to 64 characters.'
+        printf '%s\n' "$secret" | grep -Eq '^[a-zA-Z0-9_@%+=:,./!-]+$' || fail 'Unsupported passphrase character.'
+    done
+    mkdir -p "$data/snmp"; chmod 700 "$data/snmp"
+    printf 'createUser %s SHA-256 %s AES %s\n' "$user" "$auth" "$privacy" > "$data/snmp/snmpd.conf"
+    unset auth privacy secret
+    uci set "$cfg.snmp_user=$user"
+    uci set "$cfg.snmp_write=$write"
+    uci commit chester_management
+    echo 'SNMPv3 user provisioned. SNMP remains disabled.';;
+render-snmp)
+    check_bind
+    user=$(value snmp_user)
+    echo "$user" | grep -Eq '^[a-zA-Z][a-zA-Z0-9_-]{0,31}$' || fail 'Provision an SNMPv3 user first.'
+    [ -s "$data/snmp/snmpd.conf" ] || fail 'Missing SNMPv3 user state.'
+    {
+        echo "agentaddress udp:$bind:161"
+        echo "includeFile $data/snmp/snmpd.conf"
+        echo 'sysDescr Chester K43P'
+        # No static sysName/sysContact/sysLocation: these would disable SET.
+        echo 'view chesterRead included .1.3.6.1.2.1'
+        echo 'view chesterRead included .1.3.6.1.4.1.2021'
+        echo 'view chesterWrite included .1.3.6.1.2.1.1.4.0'
+        echo 'view chesterWrite included .1.3.6.1.2.1.1.5.0'
+        echo 'view chesterWrite included .1.3.6.1.2.1.1.6.0'
+        echo "group chester usm $user"
+        write=none; [ "$(value snmp_write)" != 1 ] || write=chesterWrite
+        echo "access chester \"\" usm priv exact chesterRead $write none"
+        echo 'maxGetbulkRepeats 25'
+        echo 'maxGetbulkResponses 100'
+        echo 'dontLogTCPWrappersConnects yes'
+    } > "$runtime/snmpd.conf"
+    chmod 600 "$runtime/snmpd.conf";;
+netconf-key)
+    [ "$#" = 3 ] || fail 'Usage: chester-management netconf-key PUBLIC_KEY_FILE monitor|operator'
+    [ "$(value netconf_enabled)" != 1 ] || fail 'Disable NETCONF before provisioning.'
+    case "$3" in monitor|operator) ;; *) fail 'Invalid role.';; esac
+    # Accept one raw OpenSSH public key, with an optional comment.
+    read -r keytype key comment < "$2"
+    case "$keytype" in ssh-ed25519|ssh-rsa) ;; *) fail 'Use an Ed25519 or RSA public key.';; esac
+    echo "$key" | grep -Eq '^[A-Za-z0-9+/]+={0,2}$' || fail 'Invalid public key.'
+    [ "${#key}" -lt 4096 ] || fail 'Public key is too long.'
+    printf '%s\n' "$key" > "$data/controller.pub"
+    uci set "$cfg.netconf_role=$3"; uci commit chester_management
+    /usr/libexec/chester-netconf-setup
+    echo 'NETCONF key provisioned. NETCONF remains disabled.';;
+check-netconf)
+    check_bind
+    [ -f "$data/netconf-ready" ] || fail 'Provision a NETCONF key first.'
+    # Refuse a stale listener after a LAN address or access-role change.
+    [ "$(cat "$data/netconf-ready")" = "$bind $(value netconf_role)" ] || fail 'Re-run netconf-key after changing the LAN address or role.';;
+enable|disable)
+    [ "$#" = 2 ] || fail 'Specify snmp or netconf.'
+    case "$2" in snmp|netconf) ;; *) fail 'Specify snmp or netconf.';; esac
+    enabled=0
+    if [ "$1" = enable ]; then
+        check_bind
+        if [ "$2" = snmp ]; then "$0" render-snmp; else "$0" check-netconf; fi
+        enabled=1
+    fi
+    uci set "$cfg.${2}_enabled=$enabled"; uci commit chester_management
+    /etc/init.d/chester_management enable
+    /etc/init.d/chester_management restart;;
+status)
+    printf 'SNMP enabled: %s\nNETCONF enabled: %s\nLAN bind: %s\n' "$(value snmp_enabled)" "$(value netconf_enabled)" "$(value bind_address)";;
+*)
+    echo 'Provisioning: snmp-user USER monitor|operator; netconf-key PUBLIC_KEY_FILE monitor|operator'
+    echo 'Set chester_management.main.bind_address to the LAN IPv4 address; then enable|disable snmp|netconf.';;
+esac

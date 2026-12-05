@@ -1,0 +1,44 @@
+/* Chester Network pages: isolated from legacy inline form rules. */
+#view .ad-page,#view .ww-page{max-width:1100px;margin:0 auto;padding:18px 8px 30px;background:transparent;color:#172033}
+#view .ad-page *,#view .ww-page *{box-sizing:border-box;min-width:0}
+#view .ad-page h2,#view .ww-page h2{font-size:27px;font-weight:700;line-height:1.25;margin:0 0 6px;border:0}
+#view .ad-page h3,#view .ww-page h3{font-size:18px;font-weight:600;line-height:1.35}
+#view .ad-page .ad-field,#view .ww-page .ww-field{display:flex!important;flex-direction:column;align-items:stretch!important;gap:8px;width:100%;max-width:none;text-align:left;font-size:13px;margin:12px 0;padding:0}
+#view .ad-page .ad-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#view .ad-page .ad-grid>.ad-field{margin:0}
+#view .ad-page .ad-field>span,#view .ww-page .ww-field>span{display:block;width:100%;text-align:left!important;line-height:1.4;margin:0;padding:0}
+#view .ad-page input:not([type=checkbox]),#view .ad-page select,#view .ad-page textarea,#view .ww-page input:not([type=checkbox]),#view .ww-page select{display:block;width:100%;max-width:none;min-height:46px;margin:0;font-size:14px;text-align:left}
+#view .ad-page textarea{min-height:110px;resize:vertical}
+#view .ad-page .ad-check,#view .ww-page .ww-check{display:flex!important;align-items:center;justify-content:flex-start;gap:10px;width:100%;min-height:38px;margin:12px 0 16px;text-align:left}
+#view .ad-page input[type=checkbox],#view .ww-page input[type=checkbox],#view .ww-page input[type=radio]{appearance:auto;width:20px;height:20px;flex:0 0 20px;margin:0;accent-color:#2563eb}
+#view .ad-page .ad-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px;border:1px solid #dbe4ee;border-radius:14px;background:#f1f5fb}
+#view .ad-page .ad-tabs button{min-height:46px;border-radius:10px;border:0;margin:0}
+#view .ad-page .ad-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#view .ad-page .ad-actions button{width:100%}
+#view .ad-page .ad-primary,#view .ww-page .ww-primary,#view .ad-installer .ad-install-button{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important}
+#view .ww-page .ww-between h3{margin:0}
+#view .ww-page .ww-columns{align-items:stretch}
+#view .ww-page .ww-key{display:flex;gap:8px;width:100%}
+#view .ww-page .ww-key input{flex:1;width:0}
+#view .ww-page .ww-key button{flex:0 0 46px;width:46px}
+#view .ad-installer .ad-install-card{background:#fff;border:1px solid #dbe4ee;border-radius:18px;padding:22px;margin:20px 0}
+#view .ad-installer .ad-install-button{min-height:46px;padding:10px 18px;border:1px solid #2563eb;border-radius:10px}
+#view .ad-installer p{font-size:14px;line-height:1.6;color:#69798e;margin:12px 0 20px}
+html[data-chester-appearance=night] #view .ad-page,html[data-chester-appearance=night] #view .ww-page{color:#e5edf7}
+html[data-chester-appearance=night] #view .ad-page .ad-tabs{background:#172233;border-color:#39475d}
+html[data-chester-appearance=night] #view .ad-page .ad-note,html[data-chester-appearance=night] #view .ww-page .ww-notice{background:#243b53;color:#d2e3f5}
+html[data-chester-appearance=night] #view .ad-installer .ad-install-card{background:#1d2738;border-color:#39475d}
+html[data-chester-appearance=night] #view .ad-installer p{color:#acb9cc}
+@media(max-width:760px){
+ #view .ad-page,#view .ww-page{padding:12px 0 24px}
+ #view .ad-page .ad-grid,#view .ad-page .ad-actions{grid-template-columns:1fr}
+ #view .ad-page .ad-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #view .ad-page .ad-summary .ad-card{padding:12px 8px;text-align:center;min-height:76px}
+ #view .ad-page .ad-summary strong,#view .ad-page .ad-summary .ad-muted{font-size:12px;line-height:1.4}
+ #view .ww-page .ww-metrics{grid-template-columns:1fr}
+ #view .ww-page .ww-metric{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px}
+ #view .ww-page .ww-metric strong{margin:0;font-size:14px;white-space:nowrap}
+ #view .ad-page .ad-tabs button{padding:10px 6px}
+ #view .ad-installer .ad-install-card{padding:17px}
+ #view .ad-installer .ad-install-button{width:100%}
+}

@@ -1,0 +1,9 @@
+#!/usr/bin/ucode
+import {readfile,writefile,chmod} from 'fs';
+// Add only the two new routes to the older Chester Network order. Preserve
+// every other menu rule and every customer setting; no UCI changes are needed.
+const path='/www/luci-static/resources/menu-misectel.js';
+const old="const order=['settings','wifi','guest','failover','clients','topology','vlans','traffic']";
+const updated="const order=['settings','wifi','wifiwan','guest','failover','clients','topology','vlans','traffic','advanced']";
+let text=readfile(path);
+if(text && index(text,old)>=0){writefile(path,replace(text,old,updated));chmod(path,0644);}

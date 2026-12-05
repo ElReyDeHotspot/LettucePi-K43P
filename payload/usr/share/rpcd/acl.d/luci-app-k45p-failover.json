@@ -1,0 +1,39 @@
+{
+  "luci-app-k45p-failover": {
+    "description": "Manage three WAN priorities and weighted load balancing",
+    "read": {
+      "ubus": {
+        "failover": [
+          "status"
+        ],
+        "network.interface": [
+          "dump"
+        ],
+        "luci": [
+          "getBuiltinEthernetPorts"
+        ],
+        "network.device": [
+          "status"
+        ],
+        "misectel": [
+          "wan_to_lan"
+        ]
+      },
+      "uci": [
+        "misectel"
+      ]
+    },
+    "write": {
+      "ubus": {
+        "failover": [
+          "set_config",
+          "test_start",
+          "test_cancel"
+        ],
+        "misectel": [
+          "set_wan_to_lan"
+        ]
+      }
+    }
+  }
+}

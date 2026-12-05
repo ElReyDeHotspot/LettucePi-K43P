@@ -122,7 +122,7 @@ function buildRpcSourceState(result,normalize){const data=normalize(result?.valu
 function fieldLabel(field){return field.translate?_(field.label):field.label;}
 /* The modules actually deployed, labelled with their chipset. Anything else
    still gets upper-cased rather than shown as the modem reports it. */
-const CHESTER_MODEM_NAMES={'RM520N-GL':'SDX62 RM520N-GL','RM502Q-AE':'SDX55 RM502Q-AE','RM520F-GL':'SDX65 RM520F-GL','RM551E-GL':'SDX75 RM551E-GL'};
+const CHESTER_MODEM_NAMES={'RM520N-GL':'SDX62 RM520N-GL','RM502Q-AE':'SDX55 RM502Q-AE','RM520F-GL':'SDX65 RM520F-GL','RM521F-GL':'SDX65 RM521F-GL','RM551E-GL':'SDX75 RM551E-GL'};
 function chesterModemLabel(value){var s=String(value==null?'':value).trim().toUpperCase();return CHESTER_MODEM_NAMES[s]||s;}
 
 /* Cell ID is a composite identity, and which base station it names depends on

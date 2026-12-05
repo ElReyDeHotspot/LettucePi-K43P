@@ -1,0 +1,7 @@
+{
+  "luci-app-chester-reboot": {
+    "description": "Reboot the router and configure its scheduled reboot",
+    "read": {"ubus": {"chester.reboot": ["status"], "uci": ["changes"]}},
+    "write": {"ubus": {"chester.reboot": ["configure"], "system": ["reboot"]}}
+  }
+}

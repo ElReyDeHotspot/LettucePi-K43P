@@ -1,0 +1,5 @@
+#!/bin/sh /etc/rc.common
+# Reconcile only our cron entry at boot. Disabled by default; no resident daemon.
+START=95
+start() { /usr/libexec/chester-scheduled-reboot sync; }
+reload() { start; }

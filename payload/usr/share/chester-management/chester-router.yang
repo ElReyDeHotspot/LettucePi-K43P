@@ -1,0 +1,51 @@
+module chester-router {
+  yang-version 1.1;
+  namespace "urn:chester:params:xml:ns:yang:chester-router";
+  prefix chester;
+  organization "Chester";
+  description
+    "Chester K43P management. Only system identity and timezone are writable.
+     Interface data is operational; network, modem and firewall settings are
+     not configurable through this module.";
+  revision 2026-12-01 { description "Initial monitoring and configuration."; }
+  typedef label {
+    type string {
+      length "0..128";
+      pattern '[ -~]*';
+    }
+  }
+  container router {
+    container system {
+      presence "System identity configuration managed by Chester.";
+      leaf hostname {
+        type string {
+          length "1..63";
+          pattern '[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?';
+        }
+        mandatory true;
+      }
+      leaf timezone {
+        type string { length "1..128"; pattern '[a-zA-Z0-9+,:/<>._-]+'; }
+        mandatory true;
+        description "POSIX timezone, as used by OpenWrt system.timezone.";
+      }
+      leaf zonename { type label; mandatory true; }
+      leaf contact { type label; mandatory true; }
+      leaf location { type label; mandatory true; }
+    }
+    container state {
+      config false;
+      leaf model { type string; }
+      leaf kernel { type string; }
+      leaf uptime-seconds { type uint64; }
+      leaf memory-available-kib { type uint64; }
+      list interface {
+        key name;
+        leaf name { type string; }
+        leaf operstate { type string; }
+        leaf rx-bytes { type uint64; }
+        leaf tx-bytes { type uint64; }
+      }
+    }
+  }
+}

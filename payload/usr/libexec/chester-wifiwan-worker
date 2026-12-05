@@ -1,0 +1,3 @@
+#!/usr/bin/ucode
+import {worker} from '/usr/share/ucode/chester/wifiwan-runtime.uc';
+worker(ARGV[0],ARGV[1]);

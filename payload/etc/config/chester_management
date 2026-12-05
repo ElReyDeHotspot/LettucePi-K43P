@@ -1,0 +1,7 @@
+config management 'main'
+	option snmp_enabled '0'
+	option netconf_enabled '0'
+	option bind_address ''
+	option netconf_role 'monitor'
+	option snmp_user ''
+	option snmp_write '0'

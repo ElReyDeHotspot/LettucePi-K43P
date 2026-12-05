@@ -1,0 +1,5 @@
+#!/bin/sh
+case "$(cat /tmp/sysinfo/board_name 2>/dev/null)" in
+ misectel,m02k45|misectel,m01k43|misectel,m01k43-p|misectel,m01k43-usb|misectel,m01k43-usb-p) ;;
+ *) echo 'This package supports Chester K43P and K45P.' >&2; exit 1;;
+esac

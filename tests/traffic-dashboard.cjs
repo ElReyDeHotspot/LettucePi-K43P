@@ -1,0 +1,23 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const source=fs.readFileSync(__dirname+'/../payload/www/luci-static/resources/view/lettucepi/traffic.js','utf8');
+const h=new Function(source.slice(source.indexOf('function amount('),source.indexOf('return view.extend('))+';return {trafficGroups,groupAmount,rateAmount,identifiedApplication,application};')();
+const f=(extra)=>({protocol:'tcp',destination_port:'443',direction:'Outbound',source:'192.168.1.2',bytes:100,accounted:true,...extra});
+const flows=[f({mac:'aa:bb',domain:'YouTube.com'}),f({mac:'AA:BB',domain:'youtube.com',bytes:50}),f({mac:'cc:dd',bytes:0}),f({direction:'Inbound',destination:'192.168.1.3',source:'1.1.1.1',accounted:false}),f({direction:'Router',source:'192.168.1.1',domain:'__proto__',bytes:5})];
+const g=h.trafficGroups(flows,flow=>flow.mac?.toUpperCase()==='AA:BB'?{name:'Laptop'}:{});
+assert.equal(g.clients,3);assert.equal(g.unknown,40);assert.equal(g.apps.length,3);
+assert.equal(g.apps[0].bytes,150);assert.equal(g.apps[0].count,2);assert.equal(g.devices[0].name,'Laptop');
+const unknown=g.apps.find(r=>r.name==='Unknown');assert.equal(h.groupAmount(unknown),'0 B +');
+assert.equal(h.groupAmount({bytes:0,count:2,accounted:0}),'Unavailable');
+assert.equal(g.devices.find(r=>r.name==='Router / Other').count,1);
+assert.equal(h.trafficGroups([],()=>({})).unknown,null);assert.equal(h.rateAmount(null,true),'\u2014');assert.equal(h.rateAmount(1000000,true),'8 Mbps');
+const chart=new Function('baseclass',fs.readFileSync(__dirname+'/../payload/www/luci-static/resources/chester-ui/traffic-chart.js','utf8'))({extend:o=>o});
+const history=Array.from({length:31},(_,i)=>({time:i*2,down:i,up:0}));
+const short=chart.render(history,undefined,6,1000,30),long=chart.render(history,undefined,6,1000,60);
+assert.equal(short.series.down.flat().length,16);assert.equal(long.series.down.flat().length,31);
+assert.equal(short.series.down[0][0].x,68);assert.equal(short.series.down[0].at(-1).x,988);assert(short.svg.includes('Past 30 Seconds'));
+console.log('PASS dashboard: honest DNS groups, partial/missing counters, client counts, rates and bounded 30/60-second windows.');
+
+for(const [domain,name] of [['rr1.googlevideo.com','YouTube'],['video.nflxvideo.net','Netflix'],['play.google.com','Google Play'],['play.googleapis.com','Google Play'],['play-lh.googleusercontent.com','Google Play'],['init.itunes.apple.com','Apple'],['foo.icloud.com','Apple'],['graph.facebook.com','Facebook'],['images.amazon.com','Amazon'],['s3.us-east-1.amazonaws.com','AWS / CloudFront'],['abc.cloudfront.net','AWS / CloudFront'],['foo.workers.dev','Cloudflare'],['store.steampowered.com','Steam'],['xsts.auth.xboxlive.com','Xbox'],['auth.riotgames.com','Riot Games'],['account.playstation.com','PlayStation'],['api.nintendo.net','Nintendo'],['cdn.epicgames.com','Epic Games / Fortnite'],['api.battle.net','Battle.net / Blizzard'],['assets.rbxcdn.com','Roblox'],['api.minecraftservices.com','Minecraft']])assert.equal(h.identifiedApplication(domain)?.name,name,domain);
+for(const domain of ['youtube.com.evil.example','notyoutube.com','apple.com.attacker.test','xboxlive.com.invalid','203.0.113.5','https://youtube.com',''])assert.equal(h.identifiedApplication(domain),null,domain);
+assert.equal(h.identifiedApplication('WWW.YouTube.COM.').name,'YouTube');assert.equal(h.identifiedApplication('s3.amazonaws.com').hint,'Shared Infrastructure');assert.equal(h.identifiedApplication('cloudflare-dns.com').hint,'Shared Infrastructure');assert.equal(h.application({domain:'rr.googlevideo.com',destination_port:'443'})[0],'YouTube');
+const branded=h.trafficGroups([f({domain:'www.youtube.com'}),f({domain:'rr.googlevideo.com'})],()=>({}));assert.equal(branded.apps.length,1);assert.equal(branded.apps[0].name,'YouTube');assert.equal(branded.apps[0].bytes,200);console.log('PASS service recognition: streaming, Apple/Google Play, social, gaming, shared infrastructure and spoofed-suffix rejection.');

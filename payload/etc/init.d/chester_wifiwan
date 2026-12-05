@@ -1,0 +1,5 @@
+#!/bin/sh /etc/rc.common
+# Recover an interrupted transaction before network startup. No extra daemon.
+START=18
+boot() { /usr/libexec/chester-wifiwan-worker boot-recover; }
+start() { boot; }

@@ -19,10 +19,10 @@ by hand.
 | WAN / LAN | 1 × 2.5 GbE socket, configurable as WAN or LAN |
 | LAN | 3 × 1 GbE sockets labeled LAN1–LAN3 |
 | Wi-Fi | Dual-band Wi-Fi 6 (802.11ax), 2.4 GHz and 5 GHz |
-| Firmware | LettucePi on OpenWrt 25.12 |
+| Firmware | LettucePi with the preserved vendor ImmortalWrt kernel |
 | Default LAN address | `192.168.100.1` |
 
-Current full firmware: **[BIN67](BIN/67-2026-11-29-ChesterK43P-25.12.bin)** (28.125 MiB). [BIN folder](BIN/) · [Changelog](CHANGELOG.md).
+Current full firmware: **[BIN68](BIN/68-2026-12-04-ChesterK43P-25.12.bin)** (28.250 MiB). [BIN folder](BIN/) · [Changelog](CHANGELOG.md).
 
 ## Updating
 

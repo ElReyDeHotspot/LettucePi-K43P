@@ -1,0 +1,173 @@
+#!/bin/sh
+# IPv4 LAN connection balancing. Three disjoint marks preserve all other bits.
+PROTO=222
+NFT=chester_balance
+MASK=0x0c000000
+# Retain the historical ownership comment to cleanly upgrade installed rules.
+OWNER='Chester K45P connection balance'
+
+owned_nft() { nft list table ip "$NFT" 2>/dev/null | grep -q "$OWNER"; }
+clear() {
+    owned_nft && nft delete table ip "$NFT"
+    for dev in $(cat /tmp/chester-balance.devices 2>/dev/null); do
+        case "$dev" in ''|*[!a-zA-Z0-9_.:-]*) continue;; esac
+        for priority in 22215 22216 22218; do
+            ip -4 rule del priority "$priority" oif "$dev" lookup main 2>/dev/null || true
+        done
+    done
+    for table in 222 223 224; do
+        ip -4 rule del priority 22217 iif lo lookup "$table" 2>/dev/null || true
+    done
+    ip -4 rule del priority 22220 fwmark 0x04000000/$MASK lookup 222 2>/dev/null || true
+    ip -4 rule del priority 22221 fwmark 0x08000000/$MASK lookup 223 2>/dev/null || true
+    ip -4 rule del priority 22223 fwmark 0x0c000000/$MASK lookup 224 2>/dev/null || true
+    for table in 223 224; do ip -4 route flush table "$table" proto "$PROTO" 2>/dev/null || true; done
+    rm -f /tmp/chester-balance.signature /tmp/chester-balance.devices
+}
+# Preflight errors must not remove another service's resources.
+reject() { echo "$*" >&2; exit 1; }
+fail() { echo "$*" >&2; clear; exit 1; }
+[ "$1" = clear ] && { clear; exit 0; }
+[ "$1" = apply ] && [ "$#" = 13 ] || exit 2
+shift
+d1=$1; g1=$2; r1=$3; w1=$4; shift 4
+d2=$1; g2=$2; r2=$3; w2=$4; shift 4
+d3=$1; g3=$2; r3=$3; w3=$4
+lan=$(ubus -S call network.interface.lan status | jsonfilter -e '@.l3_device')
+case "$lan" in ''|*[!a-zA-Z0-9_.:-]*) reject 'Cannot identify LAN device';; esac
+devices=''
+for index in 1 2 3; do
+    eval "dev=\$d$index; gw=\$g$index; ready=\$r$index; weight=\$w$index"
+    case "$ready" in 0|1) ;; *) reject 'Invalid uplink health';; esac
+    case "$weight" in ''|*[!0-9]*|0*|????*) reject 'Weights must be 1 to 100';; esac
+    [ "$weight" -ge 1 ] && [ "$weight" -le 100 ] || reject 'Weights must be 1 to 100'
+    case "$dev" in ''|-) [ "$ready" = 0 ] || reject 'Healthy uplink has no device';; *[!a-zA-Z0-9_.:-]*) reject 'Invalid uplink device';; *)
+        [ "$dev" != "$lan" ] || reject 'LAN cannot be a WAN uplink'
+        case " $devices " in *" $dev "*) reject 'Choose three different uplink devices';; esac
+        devices="$devices $dev";; esac
+    case "$gw" in ''|-) ;; *[!0-9.]*|.*|*..*|*.) reject 'Invalid IPv4 gateway';; *)
+        oldIFS=$IFS; IFS=.; set -- $gw; IFS=$oldIFS
+        [ "$#" = 4 ] || reject 'Invalid IPv4 gateway'
+        for octet in "$@"; do
+            case "$octet" in ''|????*) reject 'Invalid IPv4 gateway';; esac
+            [ "$octet" -le 255 ] || reject 'Invalid IPv4 gateway'
+        done;; esac
+done
+for table in 222 223 224; do
+    other=$(ip -4 route show table "$table" 2>/dev/null | grep -v "proto $PROTO" || true)
+    [ -z "$other" ] || reject 'Load Balance routing table is already in use'
+done
+for spec in '22220 222 0x4000000' '22221 223 0x8000000' '22223 224 0xc000000'; do
+    set -- $spec
+    rule=$(ip -4 rule show | grep "^$1:" || true)
+    [ -z "$rule" ] || echo "$rule" | grep -q "fwmark $3/0xc000000 lookup $2$" || reject 'Load Balance routing priority is already in use'
+done
+for spec in "22215 $d1" "22216 $d2" "22218 $d3"; do
+    set -- $spec
+    rule=$(ip -4 rule show | grep "^$1:" || true)
+    [ -z "$rule" ] || echo "$rule" | grep -qE "oif [a-zA-Z0-9_.:-]+ lookup main$" || reject 'Load Balance probe routing priority is already in use'
+    if [ -n "$rule" ]; then
+        olddev=$(echo "$rule" | sed -n 's/.*oif \([^ ]*\) lookup main$/\1/p')
+        grep -qxF "$olddev" /tmp/chester-balance.devices 2>/dev/null || reject 'Unowned probe routing rule'
+    fi
+done
+rule=$(ip -4 rule show | grep '^22217:' || true)
+[ -z "$rule" ] || echo "$rule" | grep -qE 'iif lo lookup 22[234]$' || reject 'Load Balance local routing priority is already in use'
+if nft list table ip "$NFT" >/dev/null 2>&1; then
+    owned_nft || reject 'Load Balance firewall table is already in use'
+fi
+routes=$(ip -4 route show table main | grep -v '^default ' | sed 's/ proto [^ ]*//')
+signature="$lan $d1 $g1 $r1 $w1 $d2 $g2 $r2 $w2 $d3 $g3 $r3 $w3
+$routes"
+[ "$(cat /tmp/chester-balance.signature 2>/dev/null)" = "$signature" ] && owned_nft &&
+    ip -4 rule show | grep -q '^22217:' && ip -4 rule show | grep -q '^22220:' &&
+    ip -4 rule show | grep -q '^22221:' && ip -4 rule show | grep -q '^22223:' && exit 0
+
+route_table() {
+    local table=$1 dev=$2 gw=$3 ready=$4 route
+    # Keep a default (including an all-down guard) throughout route refreshes.
+    if [ "$ready" != 1 ]; then
+        ip -4 route replace unreachable default table "$table" proto "$PROTO" || return 1
+    elif [ "$gw" != - ] && [ -n "$gw" ] && [ "$gw" != 0.0.0.0 ]; then
+        ip -4 route replace table "$table" default via "$gw" dev "$dev" onlink proto "$PROTO" || return 1
+    else
+        ip -4 route replace table "$table" default dev "$dev" proto "$PROTO" || return 1
+    fi
+    ip -4 route show table "$table" proto "$PROTO" | grep -vE '^(unreachable )?default ' |
+    while IFS= read -r route; do
+        [ -z "$route" ] || ip -4 route del table "$table" $route || exit 1
+    done || return 1
+    echo "$routes" | while IFS= read -r route; do
+        [ -z "$route" ] || ip -4 route replace table "$table" $route proto "$PROTO" || exit 1
+    done
+}
+route_table 222 "$d1" "$g1" "$r1" || fail 'Cannot route Primary connections'
+route_table 223 "$d2" "$g2" "$r2" || fail 'Cannot route Secondary connections'
+route_table 224 "$d3" "$g3" "$r3" || fail 'Cannot route Tertiary connections'
+for dev in $(cat /tmp/chester-balance.devices 2>/dev/null); do
+    for priority in 22215 22216 22218; do
+        ip -4 rule del priority "$priority" oif "$dev" lookup main 2>/dev/null || true
+    done
+done
+printf '%s\n' $devices > /tmp/chester-balance.devices
+for spec in "22215 $d1" "22216 $d2" "22218 $d3"; do
+    set -- $spec
+    [ "$2" = - ] || [ -z "$2" ] || ip -4 rule add priority "$1" oif "$2" lookup main || fail 'Cannot route health checks'
+done
+for table in 222 223 224; do ip -4 rule del priority 22217 iif lo lookup "$table" 2>/dev/null || true; done
+local_table=222
+if [ "$r1" != 1 ]; then
+    if [ "$r2" = 1 ]; then local_table=223
+    elif [ "$r3" = 1 ]; then local_table=224; fi
+fi
+ip -4 rule add priority 22217 iif lo lookup "$local_table" || fail 'Cannot route router DNS and local traffic'
+
+rules=$(mktemp /tmp/chester-balance.XXXXXX) || fail 'Cannot prepare Load Balance'
+owned_nft && echo "delete table ip $NFT" > "$rules"
+cat >> "$rules" <<EOF
+table ip $NFT {
+    comment "$OWNER"
+    chain lan_connections {
+        type filter hook prerouting priority mangle; policy accept;
+        iifname != "$lan" return
+        fib daddr type { local, broadcast, multicast } return
+        ct direction != original return
+        ct state { invalid, untracked } return
+EOF
+# Preserve a healthy connection's mark. Reassign only marks for failed links.
+total=0
+for index in 1 2 3; do
+    eval "ready=\$r$index; weight=\$w$index"
+    case "$index" in 1) mark=0x04000000;; 2) mark=0x08000000;; 3) mark=0x0c000000;; esac
+    if [ "$ready" = 1 ]; then total=$((total+weight))
+    else echo "ct mark & $MASK == $mark ct mark set ct mark & 0xf3ffffff" >> "$rules"; fi
+done
+# Conditional draws give exact relative weights: w1/total, w2/remaining, etc.
+# Only unassigned connections draw; packets from assigned connections do not.
+remaining=$total
+for index in 1 2 3; do
+    eval "ready=\$r$index; weight=\$w$index"
+    [ "$ready" = 1 ] || continue
+    case "$index" in 1) mark=0x04000000;; 2) mark=0x08000000;; 3) mark=0x0c000000;; esac
+    condition=''
+    [ "$weight" = "$remaining" ] || condition="numgen random mod $remaining < $weight "
+    echo "ct mark & $MASK == 0 ${condition}ct mark set (ct mark & 0xf3ffffff) | $mark counter comment \"WAN$index connections\"" >> "$rules"
+    remaining=$((remaining-weight))
+done
+# All down: explicitly select an unreachable table; never leak to main.
+[ "$total" != 0 ] || echo 'ct mark set (ct mark & 0xf3ffffff) | 0x04000000' >> "$rules"
+cat >> "$rules" <<'EOF'
+        ct mark & 0x0c000000 == 0x04000000 meta mark set (meta mark & 0xf3ffffff) | 0x04000000
+        ct mark & 0x0c000000 == 0x08000000 meta mark set (meta mark & 0xf3ffffff) | 0x08000000
+        ct mark & 0x0c000000 == 0x0c000000 meta mark set (meta mark & 0xf3ffffff) | 0x0c000000
+    }
+}
+EOF
+# Routes and policy rules precede the atomic nft replacement.
+for spec in '22220 222 0x04000000' '22221 223 0x08000000' '22223 224 0x0c000000'; do
+    set -- $spec
+    ip -4 rule show | grep -q "^$1:" || ip -4 rule add priority "$1" fwmark "$3"/$MASK lookup "$2" || { rm -f "$rules"; fail 'Cannot enable uplink routing'; }
+done
+nft -f "$rules"; rc=$?; rm -f "$rules"
+[ "$rc" = 0 ] || fail 'Cannot apply Load Balance connection rules'
+printf '%s\n' "$signature" > /tmp/chester-balance.signature

@@ -1,0 +1,7 @@
+config reboot 'main'
+	option enabled '0'
+	option repeat 'daily'
+	option time '03:00'
+	list day '1'
+	list day '3'
+	list day '5'

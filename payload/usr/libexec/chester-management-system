@@ -1,0 +1,44 @@
+#!/bin/sh
+# Invoked only by the local NETCONF backend. Values are argv, never shell code.
+set -eu
+umask 077
+state=/etc/chester-management/transaction
+get() { uci -q get "system.@system[0].$1" || true; }
+restore() {
+    [ -f "$state/system" ] || return 0
+    uci -q revert system || true
+    cp "$state/system" /etc/config/system
+    [ ! -f "$state/hostname" ] || cat "$state/hostname" > /proc/sys/kernel/hostname
+    if [ -f "$state/TZ" ]; then cp "$state/TZ" /tmp/TZ; else rm -f /tmp/TZ; fi
+    rm -rf "$state"
+}
+case "${1:-}" in
+get)
+    case "${2:-}" in
+        hostname) get hostname;;
+        timezone) value=$(get timezone); printf '%s\n' "${value:-UTC0}";;
+        zonename|contact|location) get "$2";;
+        *) exit 2;;
+    esac;;
+apply)
+    [ "$#" -eq 6 ] && [ ! -e "$state" ] || exit 1
+    # Refuse to absorb uncommitted changes from another management session.
+    [ -z "$(uci -q changes system)" ] || exit 1
+    mkdir -p "$state"
+    cp /etc/config/system "$state/system"
+    cat /proc/sys/kernel/hostname > "$state/hostname"
+    [ ! -f /tmp/TZ ] || cp /tmp/TZ "$state/TZ"
+    trap 'restore' EXIT
+    uci -q set "system.@system[0].hostname=$2"
+    uci -q set "system.@system[0].timezone=$3"
+    uci -q set "system.@system[0].zonename=$4"
+    uci -q set "system.@system[0].contact=$5"
+    uci -q set "system.@system[0].location=$6"
+    uci -q commit system
+    printf '%s\n' "$2" > /proc/sys/kernel/hostname
+    printf '%s\n' "$3" > /tmp/TZ
+    trap - EXIT;;
+abort|recover) restore;;
+done) rm -rf "$state";;
+*) exit 2;;
+esac

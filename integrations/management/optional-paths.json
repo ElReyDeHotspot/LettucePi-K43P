@@ -1,0 +1,10 @@
+[
+ "etc/config/chester_management", "etc/init.d/chester_management",
+ "lib/upgrade/keep.d/chester-management", "usr/libexec/chester-advanced-worker", "usr/libexec/chester-advanced-package-setup",
+ "usr/libexec/chester-iperf-job", "usr/libexec/chester-management-system",
+ "usr/libexec/chester-netconf-backend", "usr/libexec/chester-netconf-server",
+ "usr/libexec/chester-netconf-setup", "usr/libexec/chester-netconf-start",
+ "usr/sbin/chester-management", "usr/share/chester-management",
+ "usr/share/rpcd/ucode/chester.advanced", "usr/share/ucode/chester/advanced.uc",
+ "www/luci-static/resources/view/lettucepi/advanced.js"
+]

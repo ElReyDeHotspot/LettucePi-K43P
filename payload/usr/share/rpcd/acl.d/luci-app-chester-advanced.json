@@ -1,0 +1,1 @@
+{"luci-app-chester-advanced":{"description":"Install and manage optional SNMP, NETCONF and iperf3 tools","read":{"ubus":{"chester.advanced.install":["status"],"chester.advanced":["status"]}},"write":{"ubus":{"chester.advanced.install":["install"],"chester.advanced":["configure","iperf_stop"]}}}}

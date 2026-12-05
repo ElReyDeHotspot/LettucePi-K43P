@@ -1,5 +1,23 @@
 # Changelog
 
+## BIN68 — December 4, 2026
+
+- Add a Live Traffic dashboard with measured rates, grouped application/website
+  and device traffic, filters, CSV and connection details. Recognize observed
+  domains for common streaming, social, Apple, Google Play and gaming services.
+  Label shared providers/CDNs as infrastructure; encrypted/direct-IP traffic
+  without an identifiable name can remain unknown. No packet-content inspection.
+- Match Failover controls to Guest Network: pill switches, equal WAN cards,
+  aligned buttons, consistent spacing and desktop/mobile Sun/Night support.
+  New-install priority is Cellular → Ethernet → WiFi WAN; retain saved orders.
+- Include WiFi as WAN and Scheduled Reboot, disabled on clean installs.
+  Preserve customer settings, vendor kernel/DTB/modules and calibration.
+- Keep Live Traffic optional and SNMP/NETCONF/iperf3 deferred.
+- Final image, UI/native fixtures, signed app baseline and local retained-settings
+  flash/readback/boot checks are recorded in the release validation report.
+  Physical three-WAN and throughput tests remain separate; no kernel migration.
+
+
 ## December 2, 2026 — Optional Network Advanced package
 
 Added signed `chester-network-advanced` to the existing Chester APK feed:
