@@ -1,7 +1,7 @@
 # Upgrading a Chester M10K43 | M10K43P
 
 The factory OpenWrt 21 migration was originally tested on a real M10K43|M10K43P (With Chester Tech Logo on the top left)
-running OpenWrt 21.02-SNAPSHOT 2.6.0. The current installer follows the latest
+running OpenWrt 21.02-SNAPSHOT 2.4.0 | 2.6.0. The current installer follows the latest
 published full firmware instead of a fixed BIN number.
 
 ---
