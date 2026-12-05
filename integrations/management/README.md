@@ -175,4 +175,6 @@ New Advanced entry points passed live K45P tests for SNMP SET persistence,
 credential-preserving role changes, NETCONF reads/configuration/candidate
 validation/discard and iperf upload/reverse/UDP/client results. Test credentials
 and settings were removed/restored; installed tools remain as a development
-overlay. Included in BIN68. See `../releases/bin68-validation.json` for the current release validation.
+overlay during that earlier test. BIN68 retains this integration source for
+future development but defers SNMP, NETCONF, iperf3 and the Advanced installer.
+See `../releases/bin68-validation.json` for the current release validation.
