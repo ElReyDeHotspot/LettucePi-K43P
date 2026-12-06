@@ -1,5 +1,17 @@
 # Changelog
 
+## BIN69 — December 5, 2026
+
+- Replace inherited ImmortalWrt distribution URLs with official OpenWrt.org
+  25.12.1 userspace feeds for aarch64_cortex-a53. Preserve vendor kernel/modules.
+- Fix a trailing CR in the Chester GitHub repository URL that made APK request
+  the wrong index path. Normalize repository files to LF during rootfs staging.
+- Remove the APK staging log from the image. All other root files except feed
+  files and build identity match the locally boot-tested final BIN68.
+- Verify signed index refresh and Tailscale dependency simulation from the
+  extracted image, plus the signed app baseline. No physical BIN69 boot test.
+
+
 ## BIN68 — December 4, 2026
 
 - Add a Live Traffic dashboard with measured rates, grouped application/website

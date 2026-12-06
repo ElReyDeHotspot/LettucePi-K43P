@@ -1,0 +1,18 @@
+{
+  "product": "K43P",
+  "revision": 69,
+  "build": "20261206001245",
+  "image": "69-2026-12-05-ChesterK43P-25.12.bin",
+  "size": 29622272,
+  "sha256": "ac92d7db9bebfe4d3c405b39c520368198ceef7b34dc652a6e6da633e71e554f",
+  "mandatory_prepare_rootfs_used": true,
+  "within_32MiB": true,
+  "packaged_validation_passed": true,
+  "vendor_kernel_dtb_modules_calibration_unchanged": true,
+  "all_packaged_repository_files_LF": true,
+  "packaged_signed_feed_refresh_passed": true,
+  "tailscale_dependency_simulation_passed": true,
+  "signed_app_baseline_verified": true,
+  "extracted_root_diff_only_feeds_identity_and_build_log_cleanup": true,
+  "boot_tested": false
+}

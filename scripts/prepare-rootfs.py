@@ -13,6 +13,18 @@ def normalize_rpc_permissions(root):
             if path.is_file() and not path.is_symlink():
                 path.chmod(0o644)
 
+def normalize_apk_repositories(root):
+    # APK treats a trailing CR as part of the URL and can append the wrong
+    # index suffix. Payload files copied from Windows must use LF on-device.
+    paths = [root / 'etc/apk/repositories']
+    paths.extend((root / 'etc/apk/repositories.d').glob('*.list'))
+    for path in paths:
+        if path.is_file() and not path.is_symlink():
+            raw = path.read_bytes()
+            normalized = raw.replace(b'\r\n', b'\n').replace(b'\r', b'\n')
+            if normalized != raw:
+                path.write_bytes(normalized)
+
 root = Path(sys.argv[1]).resolve()
 repo = Path(__file__).resolve().parents[1]
 assert root != Path(root.anchor) and (root / 'etc/openwrt_release').is_file()
@@ -34,6 +46,11 @@ def skip_optional(directory,names):
 shutil.copytree(repo / 'payload', root, dirs_exist_ok=True, ignore=skip_optional)
 management['enforce'](root)
 normalize_rpc_permissions(root)
+normalize_apk_repositories(root)
+# Offline staging appends host paths to this log; it is not runtime state.
+apk_build_log = root / 'tmp/log/apk.log'
+if apk_build_log.is_file() and not apk_build_log.is_symlink():
+    apk_build_log.unlink()
 # Ookla is optional; M-Lab remains in the compact native suite.
 for name in ['usr/bin/speedtest', 'usr/sbin/speedtest', 'sbin/speedtest']:
     binary=root/name

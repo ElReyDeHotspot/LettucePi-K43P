@@ -1,14 +1,14 @@
 # K43P BIN firmware
 
-Current full firmware: **BIN68**.
+Current full firmware: **BIN69**.
 
-[Download BIN68](68-2026-12-04-ChesterK43P-25.12.bin) · [Changelog](../CHANGELOG.md)
+[Download BIN69](69-2026-12-05-ChesterK43P-25.12.bin) · [Changelog](../CHANGELOG.md)
 
-SHA-256: `129005764ef6b21323897c216e9e00c87af18976f11458cccb60d57d2bcc6857`
+SHA-256: `ac92d7db9bebfe4d3c405b39c520368198ceef7b34dc652a6e6da633e71e554f`
 
-Adds the Live Traffic dashboard and domain-based service recognition, three-link
-failover with Cellular first by default, WiFi as WAN and Scheduled Reboot.
-Failover controls now match Guest Network styling. Live Traffic is optional;
-SNMP, NETCONF and iperf3 remain deferred on K43P. Keep settings for routine upgrades.
+Repairs the OpenWrt.org userspace distribution feeds and the Chester GitHub
+feed URL line ending. The extracted image passed signed index refresh and
+Tailscale dependency simulation. Vendor kernel/modules/calibration are preserved.
+BIN69 has not been physically flash/boot tested. Keep settings for routine upgrades.
 
-Previous BIN67 and all older published image paths remain available.
+BIN68 and all older published image paths remain available.
