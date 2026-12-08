@@ -1,0 +1,157 @@
+{
+  "images": {
+    "69": {
+      "image": "69-2026-12-05-ChesterK43P-25.12.bin",
+      "size": 29622272,
+      "sha256": "ac92d7db9bebfe4d3c405b39c520368198ceef7b34dc652a6e6da633e71e554f",
+      "build": "20261206001245"
+    },
+    "70": {
+      "image": "70-2026-12-08-ChesterK43P-25.12.bin",
+      "size": 29622272,
+      "sha256": "59c0fadb28071539f85fab1ad8a611ccc689bf5e791ad2c3a09b8de720634949",
+      "build": "20261208222328"
+    }
+  },
+  "same_image_size": true,
+  "kernel_volume_byte_identical": true,
+  "kernel_volume_sha256": "a6bea13d20daaf2c12033246e71365305466c28ec0afb9f9e4db10433d4c286e",
+  "filesystem_entries_compared": 3295,
+  "added_or_deleted_entries": 0,
+  "content_changes": [
+    "etc/chester-version"
+  ],
+  "permissions_only_changes": [
+    {
+      "path": "opt/zapret2/blockcheck2.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "58b2f17980b2812088e8cbd739c88e35969e22b13aad6e46e5952f539d5b83c7"
+    },
+    {
+      "path": "opt/zapret2/init.d/openwrt/90-zapret2",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "eb6ec8316caa65179481eba90617ae0ab05449c4fbba56ed0241863576b49f95"
+    },
+    {
+      "path": "opt/zapret2/init.d/openwrt/zapret2",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "8fa55eb713739374db22b7f57f6feb2bdfcf2e8deb21b8e443b2e0f9ed89fabd"
+    },
+    {
+      "path": "opt/zapret2/ipset/clear_lists.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "9e0a1245dce2455a2d24b64e5a771ef365236373d0b3c5020b4af571a92b2a5a"
+    },
+    {
+      "path": "opt/zapret2/ipset/create_ipset.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "4dfbd33276107497272bb4462c6ca01eb962e40dcf9ab34cab021dc8b2d321db"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_antifilter_allyouneed.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "b15a2acc5ca03073f3491671c47878424d878fe678dbb57760203e5e9df74c84"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_antifilter_ip.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "2a8930983e67b8bb7a4e78e684acb98a4166f67247cbde4835323002018f7952"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_antifilter_ipresolve.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "ef2374f8f9522c2f4fe3fd367ba0ea8d66321b98edb9308b9613f9fc7a06ddfc"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_antifilter_ipsmart.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "c7ab8fb04979998c50cf965c30ca382672857515b0efcf2361f4d650258022a1"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_antifilter_ipsum.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "261c89e71bb8a2110e760201bc9b2ebc2d3376552083a63362ec9f5271baf939"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_antizapret_domains.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "7d0c04cfe7c0ca68874d967f2215bddcbb61958db4e01b4a24f6dafe03f9478c"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_config.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "a1534dde64aa6ee6337399dabc0cf1c1ee8f1758622cb6430b784629e4809d24"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_exclude.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "9010c82cd059c63ef65d809fde2dc4d52e00abc6962c83c30e4153548fdf6fd2"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_ipban.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "2d5e27b4460fb2453df6562a7a2abc09da625649be2933d56973caadd4fe195e"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_reestr_preresolved.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "b95346b715ffa5a200621448c091af0ac00c61f1ab87cb6ac5fa45360f13472a"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_reestr_preresolved_smart.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "d6bd81d41029c44da3a6af00f687d3fcee6da19e1784d34cc5015773898b66c4"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_reestr_resolvable_domains.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "436ed8820fac87fc0efe46ce021ade6dc460e5797e0872ccc153edda7f24b124"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_refilter_domains.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "732e1e64e8830d743c945b153c3da8f7a5c862192f490d9713ec94ad3acf50d1"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_refilter_ipsum.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "d14c948423b7c30da314493b8664a239255bc146459ad28114ecfabddf8606f1"
+    },
+    {
+      "path": "opt/zapret2/ipset/get_user.sh",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "1b8768446cf7fb0f7f2709be1a76b615b5d79d859cfdddf5bb3c2a72536bda31"
+    },
+    {
+      "path": "opt/zapret2/nfq2/nfqws2",
+      "before": "0644",
+      "after": "0755",
+      "sha256": "e423ea260aa1ec77df8d6ce9e8d2c7bf759e2650d8f1f95847f263d992530ddd"
+    }
+  ],
+  "all_other_contents_modes_owners_and_symlinks_identical": true,
+  "OpenWrt_and_Chester_feeds_byte_identical": true,
+  "physical_BIN70_boot_tested": false,
+  "client_router_recovery_verified": false,
+  "comparison_excludes_timestamps": true
+}

@@ -47,6 +47,7 @@ shutil.copytree(repo / 'payload', root, dirs_exist_ok=True, ignore=skip_optional
 management['enforce'](root)
 normalize_rpc_permissions(root)
 normalize_apk_repositories(root)
+runpy.run_path(str(repo / 'scripts/normalize-zapret-permissions.py'))['normalize'](root)
 # Offline staging appends host paths to this log; it is not runtime state.
 apk_build_log = root / 'tmp/log/apk.log'
 if apk_build_log.is_file() and not apk_build_log.is_symlink():

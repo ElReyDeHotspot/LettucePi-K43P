@@ -1,14 +1,15 @@
 # K43P BIN firmware
 
-Current full firmware: **BIN69**.
+Current full firmware: **BIN70**.
 
-[Download BIN69](69-2026-12-05-ChesterK43P-25.12.bin) · [Changelog](../CHANGELOG.md)
+[Download BIN70](70-2026-12-08-ChesterK43P-25.12.bin) · [Changelog](../CHANGELOG.md)
 
-SHA-256: `ac92d7db9bebfe4d3c405b39c520368198ceef7b34dc652a6e6da633e71e554f`
+SHA-256: `59c0fadb28071539f85fab1ad8a611ccc689bf5e791ad2c3a09b8de720634949`
 
-Repairs the OpenWrt.org userspace distribution feeds and the Chester GitHub
-feed URL line ending. The extracted image passed signed index refresh and
-Tailscale dependency simulation. Vendor kernel/modules/calibration are preserved.
-BIN69 has not been physically flash/boot tested. Keep settings for routine upgrades.
+Repairs Zapret2 executable permissions that prevented the daemon and IP-set
+helper from starting. Compared with BIN69: 21 files change from 0644 to0755,
+plus build identity. Runtime contents and kernel volume are unchanged.
+OpenWrt.org/Chester feed repairs are retained. ARM daemon version probe passed;
+BIN70 has not been physically flash/boot tested.
 
-BIN68 and all older published image paths remain available.
+BIN69 and all older published image paths remain available.

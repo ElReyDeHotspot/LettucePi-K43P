@@ -1,0 +1,22 @@
+{
+  "product": "K43P",
+  "revision": 70,
+  "build": "20261208222328",
+  "image": "70-2026-12-08-ChesterK43P-25.12.bin",
+  "size": 29622272,
+  "sha256": "59c0fadb28071539f85fab1ad8a611ccc689bf5e791ad2c3a09b8de720634949",
+  "mandatory_prepare_rootfs_used": true,
+  "within_32MiB": true,
+  "root_diff_only_identity_and_Zapret_permissions": true,
+  "all_other_root_files_and_vendor_kernel_unchanged": true,
+  "zapret_contents_unchanged": true,
+  "zapret_executable_entry_points_checked": 21,
+  "zapret_daemon_and_create_ipset_0755": true,
+  "zapret_data_files_0644": true,
+  "ARM_daemon_version_probe_passed": true,
+  "feed_configuration_unchanged_from_validated_BIN69": true,
+  "signed_app_baseline_verified": true,
+  "packaged_validation_passed": true,
+  "boot_tested": false,
+  "client_router_recovery_unverified": true
+}

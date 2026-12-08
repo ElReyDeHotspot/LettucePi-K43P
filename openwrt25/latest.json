@@ -1,11 +1,11 @@
 {
   "version": "25.12",
-  "built": "2026-12-06T00:12Z",
-  "build": "20261206001245",
-  "bin": "69",
-  "sha256": "ac92d7db9bebfe4d3c405b39c520368198ceef7b34dc652a6e6da633e71e554f",
+  "built": "2026-12-08T22:23Z",
+  "build": "20261208222328",
+  "bin": "70",
+  "sha256": "59c0fadb28071539f85fab1ad8a611ccc689bf5e791ad2c3a09b8de720634949",
   "size": "29622272",
-  "notes": "Repair package feeds: use official OpenWrt.org 25.12.1 userspace feeds and fix the Chester GitHub URL line ending. Normalize APK repository files during builds. Signed index refresh and Tailscale dependency simulation passed against the extracted image. Vendor kernel, modules and calibration preserved. BIN69 has not been physically flash/boot tested.",
   "family": "Immortal-Chester-25",
-  "url": "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/BIN/69-2026-12-05-ChesterK43P-25.12.bin"
+  "url": "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/BIN/70-2026-12-08-ChesterK43P-25.12.bin",
+  "notes": "Fix Zapret2 runtime permissions: daemon and interpreter entry points are executable, data files are 0644. Preserves BIN69 OpenWrt.org and Chester feeds, vendor kernel/modules and settings defaults. Packed image and ARM daemon version probe validated; no physical boot test."
 }

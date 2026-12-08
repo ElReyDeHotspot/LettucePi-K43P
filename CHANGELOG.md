@@ -1,5 +1,17 @@
 # Changelog
 
+## BIN70 — December 8, 2026
+
+- Fix Zapret2 firmware permissions: set the ELF daemon and interpreter entry
+  points, including create_ipset.sh and extensionless OpenWrt hooks, to0755.
+  Keep data files0644. Mandatory staging normalizes Windows copy permissions.
+- Independently compare packed BIN69 and BIN70: same size, no added/deleted
+  filesystem entries, identical kernel volume and runtime file contents; only
+  21 Zapret modes and build identity differ. OpenWrt.org/Chester feeds retained.
+- Verify ARM nfqws2 --version and the signed app baseline. Physical BIN70 boot
+  and client-router recovery remain unverified; no remote router changes.
+
+
 ## BIN69 — December 5, 2026
 
 - Replace inherited ImmortalWrt distribution URLs with official OpenWrt.org
