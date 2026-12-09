@@ -1,5 +1,13 @@
 # Changelog
 
+## BIN71 — December 8, 2026
+
+- The TTL/HL switch applies immediately and verifies the live rules. Turning it off removes the Chester rewrite chain.
+- The Reboot page title and subtitle sit above the first card.
+- Network → Statistics opens the existing usage page.
+- Compare packed BIN69, BIN70 and BIN71. The kernel volumes are byte identical and BIN71 changes only seven payload files and build identity from BIN70.
+
+
 ## BIN70 — December 8, 2026
 
 - Fix Zapret2 firmware permissions: set the ELF daemon and interpreter entry

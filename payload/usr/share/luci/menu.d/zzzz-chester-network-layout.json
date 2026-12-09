@@ -1,4 +1,15 @@
 {
+  "admin/network/statistics": {
+    "title": "Statistics",
+    "order": 118,
+    "action": {
+      "type": "view",
+      "path": "misectel-modem/traffic"
+    },
+    "depends": {
+      "acl": [ "luci-app-misectel-modem" ]
+    }
+  },
   "admin/network/clients": {
     "title": "Client List",
     "order": 110,

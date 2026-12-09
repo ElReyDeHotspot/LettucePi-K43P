@@ -48,8 +48,8 @@ return view.extend({
   this.restore(this.saved);
   poll.add(()=>loadStatus().then(s=>{if(!this.busy){this.saved=s;if(!this.dirty)this.restore(s);else this.updateSummary(s);}}).catch(()=>{this.message.textContent='Schedule status unavailable. Refresh before saving.';}),30);
   return E('div',{'class':'cr-page'},[
-   E('link',{rel:'stylesheet',href:L.resource('chester-ui/reboot.css')+'?v=schedule-1'}),
-   E('header',{'class':'cr-heading'},[E('h2',{},['Reboot']),E('p',{},['A fresh connection. Your settings stay with you.'])]),
+   E('link',{rel:'stylesheet',href:L.resource('chester-ui/reboot.css')+'?v=schedule-2-header-20261208'}),
+   E('div',{'class':'cr-heading'},[E('h2',{},['Reboot']),E('p',{},['A fresh connection. Your settings stay with you.'])]),
    E('section',{'class':'cr-card cr-now'},[
     E('div',{'class':'cr-now-heading'},[rebootIcon(),E('div',{},[E('h3',{},['Reboot Now']),E('p',{},['Your router will disconnect briefly and come back online automatically.']),E('p',{'class':'cr-kept'},['✓ Your settings are kept.'])])]),
     pending?E('p',{'class':'cr-notice'},['Save or discard your pending changes before you reboot.']):'',
