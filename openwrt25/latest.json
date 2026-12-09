@@ -1,12 +1,11 @@
 {
   "version": "25.12",
-  "built": "2026-12-09T01:43Z",
-  "build": "20261209014346",
-  "bin": "71",
-  "product": "K43P",
+  "built": "2026-12-08T22:23Z",
+  "build": "20261208222328",
+  "bin": "70",
+  "sha256": "59c0fadb28071539f85fab1ad8a611ccc689bf5e791ad2c3a09b8de720634949",
   "size": "29622272",
-  "sha256": "f14323ee2aecb8ed51247d223f49316cbf166180ee277e02545623c0c7e64c0d",
   "family": "Immortal-Chester-25",
-  "url": "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/BIN/71-2026-12-08-ChesterK43P-25.12.bin",
-  "notes": "Adds immediate TTL/HL controls and fixes disabling the live rules. Restores Network Statistics and fixes the Reboot header. Retains BIN70 vendor kernel, feeds and Zapret2 fixes."
+  "url": "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/BIN/70-2026-12-08-ChesterK43P-25.12.bin",
+  "notes": "Fix Zapret2 runtime permissions: daemon and interpreter entry points are executable, data files are 0644. Preserves BIN69 OpenWrt.org and Chester feeds, vendor kernel/modules and settings defaults. Packed image and ARM daemon version probe validated; no physical boot test."
 }
