@@ -1,0 +1,139 @@
+#!/bin/sh
+# Native QModem slot selection. Runs on demand, with no resident worker.
+. /usr/share/libubox/jshn.sh
+
+operation=${1:-}
+modem=${2:-}
+target=${3:-}
+lock=/tmp/chester-sim.lock
+
+reply() {
+    json_init
+    json_add_boolean success "$1"
+    json_add_string active "${active:-}"
+    json_add_string error "$2"
+    json_dump
+}
+
+fail() { reply 0 "$1"; exit 1; }
+
+qmodem_call() {
+    # Call QModem's own script directly. A nested ubus call from the LuCI
+    # RPC would block waiting for the same rpcd process to handle the request.
+    printf '%s\n' "$2" | /usr/libexec/rpcd/qmodem call "$1" 2>/dev/null
+}
+
+read_slot() {
+    data=$(qmodem_call get_sim_slot "$request") || return 1
+    slot=$(jsonfilter -s "$data" -e '@.sim_slot')
+    case "$slot" in 1|2) printf '%s\n' "$slot";; *) return 1;; esac
+}
+
+configure_failover() {
+    [ -z "$(uci changes qmodem)" ] || fail 'Apply existing QModem changes before changing SIM failover.'
+    key="qmodem.$modem"
+    actions=$(uci -q get "$key.monitor_action") || actions=
+    if [ "$target" = 1 ]; then
+        for setting in monitor_method=ping monitor_ping_type=ip monitor_ping_dest=1.1.1.1 monitor_ping_ip_version=4 monitor_interval=15 monitor_threshold=3; do
+            name=${setting%%=*}
+            [ -n "$(uci -q get "$key.$name")" ] || uci set "$key.$setting" || fail 'Could not save QModem monitor settings.'
+        done
+        case " $actions " in
+            *' switch_sim_slot '*) ;;
+            *) uci add_list "$key.monitor_action=switch_sim_slot" || fail 'Could not enable SIM failover.';;
+        esac
+        uci set "$key.monitor_enabled=1" || fail 'Could not enable the QModem monitor.'
+        /etc/init.d/qmodem_monitor enable || fail 'Could not enable the QModem monitor at boot.'
+    else
+        case " $actions " in
+            *' switch_sim_slot '*) uci del_list "$key.monitor_action=switch_sim_slot" || fail 'Could not remove the SIM failover action.';;
+        esac
+        if [ -z "$(uci -q get "$key.monitor_action")" ]; then
+            uci set "$key.monitor_enabled=0" || fail 'Could not disable the QModem monitor.'
+        fi
+    fi
+    uci commit qmodem || fail 'Could not save SIM failover.'
+    /etc/init.d/qmodem_monitor restart >/dev/null 2>&1 || fail 'SIM failover was saved, but the QModem monitor could not restart.'
+    reply 1 ''
+    exit 0
+}
+
+case "$modem" in ''|*[!A-Za-z0-9_]*) fail 'Choose a configured QModem modem.';; esac
+[ "$(uci -q get "qmodem.$modem")" = modem-device ] || fail 'Choose a configured QModem modem.'
+request="{\"config_section\":\"$modem\"}"
+
+case "$operation" in
+    inspect|switch) ;;
+    failover) case "$target" in 0|1) ;; *) fail 'Choose to turn SIM failover on or off.';; esac ;;
+    *) fail 'Choose inspect, switch, or failover.' ;;
+esac
+if ! mkdir -m 700 "$lock" 2>/dev/null; then
+    json_init
+    json_add_boolean success 0
+    json_add_boolean busy 1
+    json_add_string error 'A SIM or band scan operation is in progress.'
+    json_dump
+    exit 1
+fi
+trap 'rmdir "$lock" 2>/dev/null' EXIT
+trap 'exit 1' HUP INT TERM
+
+if [ "$operation" != inspect ]; then
+    for busy in /tmp/chester-link-test.lock /tmp/chester-ota-resources /tmp/chester-ipv6.lock /tmp/chester-mtu.lock; do
+        [ ! -e "$busy" ] || fail 'Wait for the current network operation to finish.'
+    done
+fi
+
+[ "$operation:$target" != failover:0 ] || configure_failover
+
+caps=$(qmodem_call get_sim_switch_capabilities "$request") || fail 'The modem did not report its SIM capabilities.'
+slots=$(jsonfilter -s "$caps" -e '@.simSlots[*]')
+supported=0
+if [ "$(jsonfilter -s "$caps" -e '@.supportSwitch')" = 1 ] &&
+   printf '%s\n' "$slots" | grep -qx 1 && printf '%s\n' "$slots" | grep -qx 2; then
+    supported=1
+fi
+active=$(read_slot) || active=
+
+if [ "$operation" = inspect ]; then
+    json_init
+    json_add_boolean success 1
+    json_add_boolean supported "$supported"
+    json_add_string active "$active"
+    json_add_array slots
+    if [ "$supported" = 1 ]; then
+        json_add_string '' 1
+        json_add_string '' 2
+    fi
+    json_close_array
+    json_dump
+    exit 0
+fi
+
+[ "$supported" = 1 ] || fail 'This modem did not report two switchable SIM slots.'
+[ "$operation" != failover ] || configure_failover
+[ -n "$active" ] || fail 'The modem did not confirm the current SIM slot.'
+case "$target" in
+    other) if [ "$active" = 1 ]; then target=2; else target=1; fi ;;
+    1|2) ;;
+    *) fail 'Choose SIM 1 or SIM 2.' ;;
+esac
+[ "$active" != "$target" ] || { reply 1 ''; exit 0; }
+
+# Drivers return raw AT text. Only modem readback confirms that a switch took.
+qmodem_call set_sim_slot "{\"config_section\":\"$modem\",\"slot\":\"$target\"}" >/dev/null || true
+count=0
+while [ "$count" -lt 4 ]; do
+    confirmed=$(read_slot) || confirmed=
+    if [ "$confirmed" = "$target" ]; then
+        active=$confirmed
+        # Reconfigure reads QModem's own APN for the selected physical slot.
+        /etc/init.d/qmodem_network reconfigure "$modem" >/dev/null 2>&1 || fail "SIM $active was selected, but data could not be restarted."
+        reply 1 ''
+        exit 0
+    fi
+    count=$((count+1))
+    [ "$count" -ge 4 ] || sleep 1
+done
+active=$confirmed
+fail 'The modem did not confirm the requested SIM slot.'

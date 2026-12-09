@@ -32,7 +32,7 @@ assert root != Path(root.anchor) and (root / 'etc/openwrt_release').is_file()
 # K43P management tools and their Advanced installer are deferred for now.
 runpy.run_path(str(repo / 'scripts/stage-wifiwan.py'))['stage'](root)
 # Replace only our known multicall aliases before overlaying regular payloads.
-aliases = ['usr/libexec/chester-traffic','usr/libexec/chester-ndt7','usr/libexec/chester-scan','usr/libexec/chester-app-update','usr/sbin/chester-simd']
+aliases = ['usr/libexec/chester-traffic','usr/libexec/chester-ndt7','usr/libexec/chester-scan','usr/libexec/chester-app-update']
 for name in aliases:
     path=root/name
     if path.is_symlink():
@@ -44,6 +44,15 @@ def skip_optional(directory,names):
     prefix=Path(directory).relative_to(repo/'payload')
     return [name for name in names if (prefix/name).as_posix() in optional]
 shutil.copytree(repo / 'payload', root, dirs_exist_ok=True, ignore=skip_optional)
+# The SIM page now calls native QModem on demand. Drop only the old resident
+# worker and its configuration even when the extracted base shipped them.
+for retired in ('etc/rc.d/S99chester_sim', 'etc/rc.d/K09chester_sim',
+                'etc/init.d/chester_sim', 'etc/config/chester_sim', 'usr/sbin/chester-simd',
+                'usr/libexec/chester-sim-config', 'usr/libexec/chester-sim-status-at',
+                'usr/libexec/chester-sim-hotplug'):
+    (root / retired).unlink(missing_ok=True)
+(root / 'usr/libexec/chester-qmodem-sim').chmod(0o755)
+(root / 'usr/share/qmodem/modem_monitor.sh').chmod(0o755)
 management['enforce'](root)
 normalize_rpc_permissions(root)
 normalize_apk_repositories(root)

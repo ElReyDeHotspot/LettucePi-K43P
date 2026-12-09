@@ -11,11 +11,6 @@
     "traffic/main.go": "064ddcecb0f56af02d29a768d9ce2e49af5c0ee7db74bed8d3ea7a957386ff7d",
     "traffic/main_test.go": "93ea6ffc9907a961331b470d400f85652a2cdb43029b8c7cc11eef12a44cef5a",
     "traffic/memory_test.go": "ee89d66c6841970bc74573a03eeb5c7fe7a4a1f9d29971da09b170659602f8ba",
-    "sim/hotplug_test.go": "cbdc19e3f11b71e04ade69067f7fd1a4431a098512ffd72230f62b8e4d905f04",
-    "sim/main.go": "d0af593e5b37a27d2ccec3d01186d8d45638b72bf2bb0745dce0ed8791039292",
-    "sim/main_test.go": "6a0272ad02b0ac0255cfdc4346d370f55c9248e0e538c327666b246c62bcd025",
-    "sim/manual_test.go": "392d5fce7727450da4c8bcf1671a1ab2c2a70ce03794d6a7864abf4e63e87f47",
-    "sim/results_test.go": "7ae55dcbc60e5afce4d1f4b9cec137471c4e796bdc68f05042c4df9957cecc3d",
     "scan/main.go": "e48e81becd616275af00daea7f3366939bd1679d1e292f47ac85f686ecac0235",
     "scan/main_test.go": "402050093c1f9b50f561f54276bdda57c8c305ca03541bc694978061a69de512",
     "scan/session.go": "4c044b3177a5c70baca06836cda248b862a28f62c07b133f79182f557397219b",
@@ -26,6 +21,6 @@
     "apps/profiles_test.go": "1791aaf2a71d60ecad3da0592a8916430bd9dc0419ce878b218a7f9f522815f4",
     "ndt/main.go": "fe0f67d4409fbe48378574228b505fd7583a70dcb743f497c08ff0c65a0409c3"
   },
-  "binary_bytes": 11534460,
-  "sha256": "50c384fdef634770aff57fc88609296153ee9205d0ae09f1945795c4c13389b0"
+  "binary_bytes": 11403388,
+  "sha256": "5fcb77aa04d7875e2bcc28dd0acf8c1e671d99be5fc88d05cc784fa2b4ac09a5"
 }

@@ -22,7 +22,7 @@ by hand.
 | Firmware | LettucePi with the preserved vendor ImmortalWrt kernel |
 | Default LAN address | `192.168.100.1` |
 
-Current full firmware: **[BIN70](BIN/70-2026-12-08-ChesterK43P-25.12.bin)** (28.250 MiB). [BIN folder](BIN/) · [Changelog](CHANGELOG.md).
+Current full firmware: **[BIN72](BIN/72-2026-12-08-ChesterK43P-25.12.bin)** (28.125 MiB). [BIN folder](BIN/) · [Changelog](CHANGELOG.md).
 
 ## Updating
 

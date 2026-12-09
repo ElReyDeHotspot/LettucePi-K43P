@@ -1,95 +1,358 @@
 'use strict';
 'require view';
-'require chester-ui.link-result as linkResult';
 'require rpc';
-'require poll';
+'require dom';
 'require ui';
 
-var status=rpc.declare({object:'chester.sim',method:'status',expect:{}});
-var save=rpc.declare({object:'chester.sim',method:'save',params:['settings'],expect:{}});
-var switchSIM=rpc.declare({object:'chester.sim',method:'switch',params:['slot'],expect:{}});
-var testSIM=rpc.declare({object:'chester.sim',method:'test',params:['slot','notice'],expect:{}});
-var compare=rpc.declare({object:'chester.sim',method:'run_selection',params:['notice'],expect:{}});
-var cancel=rpc.declare({object:'chester.sim',method:'cancel',expect:{}});
-var refresh=rpc.declare({object:'chester.sim',method:'refresh',expect:{}});
-var CSS=`
-.fo-test-button{min-height:46px;width:100%;margin:0 0 10px;padding:10px 5px;border:1px solid #aac3e2;border-radius:12px;background:#eaf3ff;color:#215d98;font-size:13px;font-weight:700}.fo-test-result{font-size:12px;line-height:1.5;margin-bottom:12px;overflow-wrap:anywhere;user-select:text}.fo-test-row{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap}.fo-test-row strong{color:#254c71}.fo-test-result.error{color:#b53643}.fo-test-notice{margin:0 0 16px}.fo-test-notice a{color:#255f9e;text-decoration:underline}
+var readStatus = rpc.declare({
+	object: 'chester.sim',
+	method: 'status',
+	params: ['config_section'],
+	expect: {}
+});
 
-.cs-page{max-width:1040px;margin:auto;padding:18px 8px 30px;color:#182b3c;font-size:14px}.cs-page *{box-sizing:border-box}.cs-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:24px}.cs-head h2{border:0;padding:0;margin:0 0 7px;font-size:27px}.cs-muted{font-size:13px;color:#728697;line-height:1.55}.cs-page button,.cs-page input,.cs-page select{font:inherit}.cs-page button{cursor:pointer}.cs-page button:disabled{opacity:.48;cursor:default}.cs-page button:focus-visible,.cs-page input:focus-visible,.cs-page select:focus-visible,.cs-page summary:focus-visible{outline:3px solid #6cb4c1;outline-offset:3px}.cs-refresh{min-height:44px;border:0;background:transparent;padding:10px 13px;color:#326875;white-space:nowrap}.cs-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.cs-card,.cs-panel{position:relative;border:1px solid #d8e5e8;border-radius:20px;background:#fff;padding:24px;margin-bottom:20px;box-shadow:0 4px 16px #243d5804;min-width:0}.cs-card{display:flex;flex-direction:column;background:linear-gradient(135deg,#fff,#f6fbfc);overflow:hidden}.cs-card:before{content:'';position:absolute;top:0;left:24px;width:48px;height:3px;background:#118a9e}.cs-card.current{border-color:#92c7cb}.cs-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:12px}.cs-small{font-size:12px;color:#758b9c}.cs-pill{font-size:11px;font-weight:650;border-radius:20px;padding:6px 10px;background:#edf2f5;color:#708393;white-space:nowrap}.cs-pill.active{background:#e0f5e9;color:#207c4a}.cs-card h3{font-size:23px;line-height:1.2;margin:0 0 20px;min-height:28px;overflow-wrap:anywhere}.cs-kv{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;font-size:13px;line-height:1.4}.cs-kv span{color:#7b8d9c}.cs-kv strong{font-weight:550;text-align:right;overflow-wrap:anywhere}.cs-use{margin-top:auto;margin-bottom:10px;width:100%;min-height:46px;padding:11px;border:0;border-radius:10px;background:#087e91;color:white;font-weight:650;font-size:13px}.cs-use:disabled{background:#e8f0f1;color:#5f7c81;opacity:1}.cs-note{font-size:12px;line-height:1.5;color:#79909f;margin:-2px 0 22px}.cs-status{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:58px;border-radius:13px;padding:13px 16px;background:#edf7f8;color:#336875;font-size:13px;margin-bottom:20px;line-height:1.5}.cs-status.error{background:#fff1f1;color:#a63d48}.cs-cancel{border:1px solid #b6d1d7;background:#fff;color:#396675;min-height:44px;padding:10px 13px;border-radius:10px;white-space:nowrap}.cs-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0}.cs-mode{min-height:58px;border:1px solid #d9e5e8;border-radius:12px;background:#f8fbfc;color:#617d8c;padding:11px 7px;font-size:14px;font-weight:650}.cs-mode[aria-pressed=true]{background:#e9f8fa;border-color:#178b9b;color:#08798b;box-shadow:inset 0 0 0 1px #178b9b}.cs-panel h3{font-size:17px;margin:0 0 9px}.cs-fields{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;margin-top:20px}.cs-field{display:flex;flex-direction:column;gap:8px;font-size:12px;color:#6b8192;margin-bottom:15px;min-width:0}.cs-field input:not([type=checkbox]),.cs-field select{width:100%;min-width:0;min-height:45px;border:1px solid #ccdce1;background:#fbfdfe;border-radius:10px;padding:10px 12px;color:#24475b}.cs-check{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;margin:14px 0;color:#547282}.cs-check input{width:20px;height:20px;margin:0;flex:none;accent-color:#087e91}.cs-run{min-height:46px;padding:11px 18px;border:0;border-radius:10px;background:#087e91;color:#fff;font-weight:650;margin-top:16px}.cs-page details.cs-panel{padding:0}.cs-panel summary{padding:19px 23px;min-height:60px;font-size:15px;font-weight:650;cursor:pointer}.cs-details{padding:0 23px 23px}.cs-log{max-height:220px;overflow:auto;white-space:pre-wrap;font-size:12px;line-height:1.6;color:#657e8d}.cs-save-row{position:sticky;bottom:10px;z-index:8;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:74px;border:1px solid #dce7ea;border-radius:15px;background:#fffffffa;box-shadow:0 6px 24px #23404d0d;padding:12px 16px;margin-top:20px}.cs-save{min-height:46px;border:0;background:#087e91;border-radius:11px;padding:11px 22px;color:#fff;font-weight:650;white-space:nowrap}.cs-page a{color:#178395;text-decoration:underline}.cs-result{margin:8px 0 15px;border-top:1px solid #dfebee;padding-top:12px;font-size:12px;color:#477181;line-height:1.6}.cs-live-note{font-size:11px;line-height:1.5;color:#88a0ac;margin:8px 0 15px}@media(max-width:600px){.cs-page{padding:12px 0 25px}.cs-head h2{font-size:25px}.cs-grid{gap:9px}.cs-card{padding:16px 12px;border-radius:16px}.cs-card:before{left:14px;width:36px}.cs-card h3{font-size:20px;min-height:48px;margin-bottom:14px}.cs-small{font-size:11px}.cs-pill{font-size:10px;padding:5px 7px}.cs-kv{display:block;font-size:12px;margin-bottom:11px}.cs-kv strong{display:block;text-align:left;margin-top:3px}.cs-use{font-size:12px;padding:10px 4px}.cs-panel{padding:18px 16px;border-radius:17px}.cs-fields{grid-template-columns:1fr;gap:0}.cs-modes{gap:7px}.cs-mode{font-size:12px;min-height:56px}.cs-status{align-items:flex-start;font-size:12px}.cs-page details.cs-panel{padding:0}.cs-panel summary{padding:18px 16px}.cs-details{padding:0 16px 18px}.cs-save-row{padding:11px 12px;bottom:8px}.cs-save{padding:11px 16px}.cs-muted{font-size:12px}}
+var switchSlot = rpc.declare({
+	object: 'chester.sim',
+	method: 'switch',
+	params: ['config_section', 'slot'],
+	expect: {}
+});
+
+var setFailover = rpc.declare({
+	object: 'chester.sim',
+	method: 'set_failover',
+	params: ['config_section', 'enabled'],
+	expect: {}
+});
+
+var linkStatus = rpc.declare({ object: 'failover', method: 'status', expect: {} });
+var startLinkTest = rpc.declare({ object: 'failover', method: 'test_start', params: ['role', 'notice'], expect: {} });
+
+var css = `
+.cs-page *{box-sizing:border-box}
+.cs-head{display:flex;justify-content:space-between;gap:14px}
+.cs-head h2{margin:0 0 5px;padding:0;border:0}
+.cs-refresh{border:0;background:transparent;cursor:pointer;flex:none}
+.cs-status{margin:0 0 18px}
+.cs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cs-card{display:flex;flex-direction:column;min-width:0}
+.cs-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.cs-card-top .cs-pill{white-space:nowrap}
+.cs-modem{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.cs-modem[hidden],.cs-card[hidden],.cs-status[hidden],.cs-native-failover[hidden],.cs-test-fallback[hidden]{display:none!important}
+.cs-modem select{min-width:0;max-width:100%;padding:8px 12px}
+.cs-test-fallback{font-size:13px}
+.cs-native-failover{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 20px}
+.cs-native-failover h3{margin:0 0 4px}
+.cs-native-failover p{margin:0}
+.cs-sim-toggle{display:inline-flex;position:relative;flex:none;cursor:pointer}
+.cs-sim-toggle input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.cs-sim-toggle span{display:block;width:44px;height:25px;border:1px solid var(--ct-border,var(--ios-line));border-radius:20px;background:var(--ct-inset,#e5e5ea);pointer-events:none}
+.cs-sim-toggle span:after{content:'';display:block;width:19px;height:19px;margin:2px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0004}
+.cs-sim-toggle input:checked+span{background:var(--ct-primary,var(--ios-blue));border-color:var(--ct-primary,var(--ios-blue))}
+.cs-sim-toggle input:checked+span:after{transform:translateX(19px)}
+.cs-sim-toggle input:focus-visible+span{outline:3px solid var(--ct-focus,#78baff);outline-offset:3px}
+.cs-sim-toggle input:disabled+span{opacity:.55}
+html[data-chester-appearance=night] #maincontent .chester-ios.cs-page .cs-use{background:var(--ct-inset,#263747)!important;border-color:var(--ct-border,#344657)!important;color:var(--ct-text,#f3f6fc)!important}
+html[data-chester-appearance=night] #maincontent .chester-ios.cs-page .cs-use:not(:disabled):hover{background:#33495c!important}
+html[data-chester-appearance=night] #maincontent .chester-ios.cs-page .fo-test-button{background:var(--ct-primary,#007aff)!important;border-color:var(--ct-primary,#007aff)!important;color:var(--ct-on-primary,#fff)!important}
+html[data-chester-appearance=night] #maincontent .chester-ios.cs-page .cs-pill.active{background:var(--ct-soft,#173b60)!important;color:var(--ct-accent,#409cff)!important}
+@media(max-width:600px){
+ .chester-ios .cs-grid{gap:10px}
+ .chester-ios .cs-card{padding:14px}
+ .chester-ios .cs-card-top{flex-wrap:wrap;align-items:baseline}
+ .chester-ios .cs-card h3{font-size:20px;margin-bottom:8px}
+ .chester-ios .cs-card-actions button{padding:8px}
+ .cs-modem{align-items:flex-start;flex-direction:column;gap:6px}
+}
 `;
-function field(label,input){return E('label',{'class':'cs-field'},[E('span',{},[label]),input]);}
-function check(label,input){return E('label',{'class':'cs-check'},[input,E('span',{},[label])]);}
-function carrier(value){return {'310260':'T-Mobile','311480':'Verizon','310410':'AT&T'}[value]||value||'Not Checked';}
+
 return view.extend({
- load:async function(){var s=await status();if(!s.running&&!s.busy&&s.config?.modem){var r=await refresh();if(!r.success)throw new Error(r.error||'Could not initialize SIM Selection.');s=await status();}return s;},
- render:function(s){
-  var self=this,c=s.config||{};this.last=s;this.inputs={};this.mode=c.mode||'manual';
-  function number(key,min,max,label,scale){var n=E('input',{type:'number',min:min,max:max,step:'1',value:String((c[key]||0)/(scale||1))});self.inputs[key]={node:n,scale:scale||1};return field(label,n);}
-  function toggle(key){var n=E('input',{type:'checkbox'});n.checked=!!c[key];self.inputs[key]={node:n};return n;}
-  function select(key,options){var n=E('select');options.forEach(function(x){n.append(E('option',{value:x[0]},[x[1]]));});n.value=c[key]||(options[0]&&options[0][0])||'';self.inputs[key]={node:n};return n;}
-  function text(key){var n=E('input',{type:'text',value:c[key]||'',maxlength:100,placeholder:'Keep current APN',autocomplete:'off'});self.inputs[key]={node:n};return n;}
-  this.modem=select('modem',(s.modems||[]).map(function(m){return [m.id,m.label];}));
-  this.banner=E('div',{'class':'cs-status','aria-live':'polite'});this.message=E('span');this.cancelButton=E('button',{type:'button','class':'cs-cancel',click:ui.createHandlerFn(this,function(){return this.action(cancel);})},['Cancel Operation']);this.banner.append(this.message,this.cancelButton);
-  this.cardRefs=['1','2'].map(function(slot){
-   var badge=E('span',{'class':'cs-pill'}),name=E('h3'),body=E('div'),result=E('div',{'class':'fo-test-result','aria-live':'polite'}),live=E('div',{'class':'cs-live-note'}),extraBody=E('div'),extra=E('details',{'class':'cs-extra'},[E('summary',{},['SIM Details']),extraBody,live]);
-   var button=E('button',{type:'button','class':'cs-use',click:ui.createHandlerFn(self,function(){return this.action(function(){return switchSIM(slot);});})},['Use SIM '+slot]);
-   var test=E('button',{type:'button','class':'fo-test-button',click:ui.createHandlerFn(self,function(){return this.testSlot(slot);})},['Test SIM '+slot]);
-   var node=E('div',{'class':'cs-card'},[E('div',{'class':'cs-card-top'},[E('span',{'class':'cs-small'},['SIM '+slot]),badge]),name,body,E('div',{'class':'cs-card-actions'},[button,test]),result,extra]);
-   return {slot:slot,node:node,badge:badge,name:name,body:body,result:result,live:live,extraBody:extraBody,button:button,test:test};
-  });
-  this.modeButtons=[['manual','Manual'],['auto_select','Auto-Select'],['auto_switch','Auto-Switch']].map(function(m){return E('button',{type:'button','class':'cs-mode','aria-pressed':String(self.mode===m[0]),click:function(){self.mode=m[0];self.dirty();self.updateMode();}},[m[1]]);});
-  this.modeNote=E('div',{'class':'cs-muted'});
-  this.notice=E('input',{type:'checkbox'});this.notice.checked=this.mode==='auto_select';
-  this.compareButton=E('button',{type:'button','class':'cs-run',click:ui.createHandlerFn(this,function(){return this.action(function(){return compare('1');});})},['Compare SIMs Now']);
-  this.saveMessage=E('span',{'class':'cs-muted','aria-live':'polite'},[]);
-  this.saveButton=E('button',{type:'button','class':'cs-save',click:ui.createHandlerFn(this,this.saveSettings)},['Save Changes']);
-  this.log=E('pre',{'class':'cs-log'});
-  var root=E('div',{'class':'cs-page chester-ios'},[E('style',{},[CSS]),E('link',{rel:'stylesheet',href:L.resource('chester-ui/ios.css')+'?v=20261124-3'}),E('div',{'class':'cs-head'},[E('div',{},[E('div',{'class':'ios-title',role:'heading','aria-level':'2'},['SIM Selection']),E('div',{'class':'cs-muted'},['Your connections, at a glance.'])]),E('button',{type:'button','class':'cs-refresh',click:ui.createHandlerFn(this,function(){return this.action(refresh);})},['↻ Refresh'])]),
-   (s.modems||[]).length>1?E('div',{'class':'cs-panel'},[field('Cellular Modem',this.modem)]):'',this.banner,
-   E('section',{'class':'cs-panel cs-mode-panel'},[E('h3',{},['How Should the SIM Be Selected?']),E('div',{'class':'cs-modes','aria-label':'SIM Selection Mode'},this.modeButtons),this.modeNote]),
-   E('div',{'class':'cs-grid'},this.cardRefs.map(function(r){return r.node;})),
-   E('div',{'class':'cs-muted fo-test-notice'},['Test each SIM with M-Lab NDT. Tests use data and may slow other traffic. M-Lab publishes results and your public IP address. Testing the other SIM temporarily switches cellular service, then restores your original SIM. ',E('a',{href:'https://www.measurementlab.net/privacy/',target:'_blank',rel:'noopener noreferrer'},['Privacy policy'])]),
-   E('div',{'class':'cs-note'},['Manual selection stays on your chosen SIM even without data. Changing SIMs interrupts cellular service while it reconnects. Automatic selection and speed tests retain their connection timeout and rollback. Standby information is labeled when last checked.']),
-   (this.selectDetails=E('details',{'class':'cs-panel'},[E('summary',{},['Automatic Selection']),E('div',{'class':'cs-details'},[E('div',{'class':'cs-muted'},['Test the included SIMs with M-Lab NDT and choose by download, upload, or both. Enabling this mode queues one comparison at the next router startup.']),E('div',{'class':'cs-fields'},[field('Select Using',select('criteria',[['DLUL','Download and Upload'],['DL','Download'],['UL','Upload']])),field('Preferred SIM',select('preferred',[['1','SIM 1'],['2','SIM 2']])),number('min_down',1,2500,'Minimum Download (Mbps)'),number('min_up',1,2500,'Minimum Upload (Mbps)')]),check('Include SIM 1',toggle('include1')),check('Include SIM 2',toggle('include2')),check('Compare Both SIMs, Even If the First Meets the Minimum Speed',toggle('compare_both')),check('Only Select a SIM That Meets the Minimum Speeds',toggle('only_threshold')),E('div',{'class':'cs-muted'},['M-Lab tests use mobile data and publish results and the tested link’s public IP address. ',E('a',{href:'https://www.measurementlab.net/privacy/',target:'_blank',rel:'noopener noreferrer'},['Privacy policy'])]),check('Allow These M-Lab Tests to Run at Startup When Auto-Select Is Enabled',this.notice),this.compareButton])])),
-   (this.switchDetails=E('details',{'class':'cs-panel'},[E('summary',{},['Automatic Switching']),E('div',{'class':'cs-details'},[E('div',{'class':'cs-muted'},['Monitor the active SIM, try the other when a threshold is reached, and restore the original if the other SIM cannot connect. Internet checks run about every 10 seconds.']),check('Switch After Cellular Internet Checks Fail',toggle('connection')),check('Switch After Sustained Weak Serving-Cell Signal',toggle('signal')),E('div',{'class':'cs-fields'},[number('failures',1,12,'Failed Internet Checks'),number('rsrp',-140,-50,'Weak Signal Below (RSRP dBm)'),number('dwell',5,600,'Weak Signal Must Last (Seconds)'),number('cooldown',1,1440,'Wait Between Attempts (Minutes)',60),number('max_switches',1,12,'Maximum Switch Attempts per Hour'),number('attach_seconds',15,180,'Wait for SIM Connection (Seconds)')]),check('Return to the Preferred SIM Periodically',toggle('failback')),E('div',{'class':'cs-fields'},[number('failback_seconds',1,1440,'Check Preferred SIM Every (Minutes)',60)])])])),
-   E('details',{'class':'cs-panel'},[E('summary',{},['APN Settings']),E('div',{'class':'cs-details'},[E('div',{'class':'cs-muted'},['Set a carrier-specific APN if the SIMs use different providers. A blank value keeps the modem’s current APN.']),E('div',{'class':'cs-fields'},[field('SIM 1 APN',text('apn1')),field('SIM 2 APN',text('apn2'))])])]),
-   E('details',{'class':'cs-panel'},[E('summary',{},['Recent Activity']),E('div',{'class':'cs-details'},[this.log])]),
-   E('div',{'class':'cs-save-row'},[this.saveMessage,this.saveButton])
-  ]);
-  root.addEventListener('input',function(){self.dirty();});root.addEventListener('change',function(){self.dirty();});
-  this.updateMode();this.update(s);poll.add(async function(){try{self.update(await status());}catch(e){self.message.textContent='SIM status is temporarily unavailable.';}},2);
-  return root;
- },
- dirty:function(){this.isDirty=true;this.saveMessage.textContent='Unsaved Changes';this.updateButtons();},
- updateMode:function(){var self=this;['manual','auto_select','auto_switch'].forEach(function(m,i){self.modeButtons[i].setAttribute('aria-pressed',String(self.mode===m));});if(this.selectDetails)this.selectDetails.open=this.mode==='auto_select';if(this.switchDetails)this.switchDetails.open=this.mode==='auto_switch';this.modeNote.textContent=this.mode==='manual'?'Your chosen SIM stays selected, even without data.':this.mode==='auto_select'?'Choose by speed at the next startup. Runtime Auto-Switch is off.':'Monitor and switch while running. Startup Auto-Select is off.';this.updateButtons();},
- updateButtons:function(){
-  if(!this.last)return;var s=this.last,c=s.config||{},busy=!!s.busy||!!this.requestBusy;
-  this.cardRefs.forEach(function(r){var active=s.active===r.slot,v=(s.cards||{})[r.slot]||{},online=active&&v.ready&&v.connected;var activeTest=s.busy&&s.operation==='test'&&s.test_slot===r.slot;r.test.disabled=!!this.requestBusy||(!activeTest&&(busy||!s.supported||c.mode!=='manual'||this.mode!=='manual'||this.isDirty));r.test.textContent=activeTest?'Cancel test':'Test SIM '+r.slot;r.button.disabled=busy||!s.supported||online||c.mode!=='manual'||this.mode!=='manual'||this.isDirty;r.button.style.display=online?'none':'';r.button.textContent=online?'Active SIM':c.mode!=='manual'?'Use Manual to Select':active?'Reconnect SIM '+r.slot:'Use SIM '+r.slot;},this);
-  this.compareButton.disabled=busy||!s.supported||this.isDirty||c.mode==='auto_switch';this.cancelButton.style.display=s.busy&&s.operation!=='switch'?'':'none';this.saveButton.disabled=busy||!c.modem;this.modeButtons.forEach(function(b){b.disabled=busy||!c.modem;});
- },
- update:function(s){
-  this.last=s;var c=s.config||{},self=this;this.banner.style.display=c.modem&&s.busy&&s.operation==='test'?'none':'';if(!this.isDirty&&c.mode&&this.mode!==c.mode){this.mode=c.mode;this.updateMode();}
-  this.message.textContent=!c.modem?'Connect a modem to use SIM Selection.':!s.running?'Starting SIM service…':s.message||(c.mode==='manual'?'Manual selection is active.':c.mode==='auto_select'?'Auto-Select is queued for the next startup.':'Monitoring SIM connectivity.');
-  if(s.cooldown_remaining>0)this.message.textContent+=' Next attempt in '+Math.ceil(s.cooldown_remaining/60)+' min.';
-  this.banner.className='cs-status'+(s.phase==='failed'&&!/cancelled/.test(s.message||'')?' error':'');
-  this.cardRefs.forEach(function(r){var v=(s.cards||{})[r.slot]||{},active=s.active===r.slot;
-   r.node.className='cs-card'+(active?' current':'');r.badge.className='cs-pill'+(active?' active':'');r.badge.textContent=active?'✓ Active':'Standby';r.name.textContent=carrier(v.carrier);
-   var presence=active?v.presence==='present'?'Detected by modem':v.presence==='absent'?'Not detected':'Checking…':v.presence==='absent'?'Not detected at last check':v.presence==='present'?'Previously detected':'Not Checked';
-   var rows=[['Card',presence],['Connection',active?(v.ready?(v.connected?'Data Connected':'Ready'):'Not ready'):'Not Active'],['IPv4',active?(v.connected&&v.ipv4?v.ipv4:'—'):'Not Active'],['ICCID',v.iccid_end?'Ending '+v.iccid_end:'—'],['Priority',c.preferred===r.slot?'Preferred SIM':'Normal']];
-   rows.push(['Signal',active?(Number.isFinite(v.rsrp)?v.rsrp+' dBm':'—'):'Not Active']);
-   function renderRow(x){return E('div',{'class':'cs-kv'},[E('span',{},[x[0]]),E('strong',{},[x[1]])]);}r.body.replaceChildren.apply(r.body,rows.filter(function(x){return ['Connection','IPv4','Signal'].indexOf(x[0])>=0;}).map(renderRow));r.extraBody.replaceChildren.apply(r.extraBody,rows.filter(function(x){return ['Connection','IPv4','Signal'].indexOf(x[0])<0;}).map(renderRow));
-   r.live.textContent=active?s.hotplug==='disabled'?'Modem status refreshes automatically. Hardware hot-plug detection is disabled.':'Active-slot status refreshes automatically.':v.seen?'Last checked '+new Date(v.seen*1000).toLocaleTimeString()+'. Inactive presence is not verified live.':'Switch to this SIM to verify its card and connection.';
-   var own=s.operation==='test'&&s.test_slot===r.slot,activeTest=own&&s.busy;
-   linkResult.render(r.result,v.tested?{timestamp:v.tested,download:v.download,upload:v.upload,latency:v.latency,server:v.server}:null,
-    activeTest?{message:s.message||'Finding an M-Lab server…'}:own&&(s.phase==='failed'||s.phase==='cancelled')?{message:s.phase==='failed'?s.message:'Test cancelled',error:s.phase==='failed'}:null);
-  });
-  this.log.textContent=(s.events||[]).slice().reverse().join('\n')||'No SIM operations yet.';this.updateButtons();
- },
- testSlot:function(slot){var s=this.last;return this.action(function(){return s.busy&&s.operation==='test'&&s.test_slot===slot?cancel():testSIM(slot,'1');});},
- action:async function(fn){if(this.requestBusy)return;this.requestBusy=true;this.updateButtons();try{var r=await fn();if(r.busy){this.update(await status());return;}if(!r.success)throw new Error(r.error||'Could not queue the SIM operation.');this.update(await status());}catch(e){ui.addNotification(null,E('p',{},[e.message]));}finally{this.requestBusy=false;this.updateButtons();}},
- saveSettings:async function(){
-  var a={mode:this.mode,notice:this.notice.checked};Object.keys(this.inputs).forEach(function(k){var f=this.inputs[k],n=f.node;a[k]=n.type==='checkbox'?n.checked:n.type==='number'?Number(n.value)*f.scale:n.value.trim();},this);
-  this.requestBusy=true;this.updateButtons();try{var r=await save(JSON.stringify(a));if(r.busy){this.update(await status());return;}if(!r.success)throw new Error(r.error||'Could not save SIM settings.');this.isDirty=false;this.saveMessage.textContent='Saved';this.update(await status());}catch(e){this.saveMessage.textContent=e.message;}finally{this.requestBusy=false;this.updateButtons();}
- },
- handleSaveApply:null,handleSave:null,handleReset:null
+	load: async function() {
+		try {
+			return await readStatus('');
+		} catch (error) {
+			return { error: _('SIM status is temporarily unavailable.') };
+		}
+	},
+
+	render: function(initial) {
+		var state = {}, pending = false;
+		var notice = E('p', { 'class': 'cs-status', 'role': 'status', 'aria-live': 'polite', 'hidden': '' });
+		var refresh = E('button', { 'type': 'button', 'class': 'cs-refresh' }, [_('Refresh')]);
+		var modem = E('select', { 'id': 'chester-sim-modem' });
+		var chooser = E('div', { 'class': 'cs-modem cs-field' }, [
+			E('label', { 'for': 'chester-sim-modem' }, [_('Modem')]), modem
+		]);
+		var failoverToggle = E('input', { 'type': 'checkbox', 'aria-label': _('Automatic SIM Failover') });
+		var failoverPanel = E('section', { 'class': 'cs-panel cs-native-failover' }, [
+			E('div', {}, [
+				E('h3', {}, [_('Automatic SIM Failover')]),
+				E('p', { 'class': 'cs-muted' }, [_('Switches SIMs after consecutive connectivity failures.'), ' ',
+					E('a', { 'href': L.url('admin/developer/qmodem/monitor') }, [_('QModem Monitor')])])
+			]),
+			E('label', { 'class': 'cs-sim-toggle' }, [failoverToggle, E('span', { 'aria-hidden': 'true' })])
+		]);
+		var testFallback = E('p', { 'class': 'cs-muted cs-test-fallback' }, [
+			E('a', { 'href': L.url('admin/chester/speeds') }, [_('Open M-Lab in Speeds')])
+		]);
+		var cards = ['1', '2'].map(function(slot) {
+			var badge = E('span', { 'class': 'cs-pill' });
+			var button = E('button', { 'type': 'button', 'class': 'cs-use' });
+			var card = E('section', { 'class': 'cs-card' }, [
+				E('div', { 'class': 'cs-card-top' }, [E('h3', {}, [_('SIM %s').format(slot)]), badge]),
+				E('div', { 'class': 'cs-card-actions' }, [button])
+			]);
+			button.addEventListener('click', function() {
+				if (state.active === slot)
+					confirmTest(slot);
+				else
+					select(slot);
+			});
+			return { slot: slot, card: card, badge: badge, button: button };
+		});
+
+		function show(message, error) {
+			notice.hidden = !message;
+			notice.className = 'cs-status' + (error ? ' error' : '');
+			notice.textContent = message || '';
+		}
+
+		function repaint() {
+			var allowed = state.supported ? state.slots : [];
+			refresh.disabled = pending;
+			modem.disabled = pending || !!state.busy;
+			failoverPanel.hidden = !state.modem || !state.supported;
+			failoverToggle.checked = state.failover_enabled === true;
+			failoverToggle.disabled = pending || !!state.busy || !!state.error || typeof state.failover_enabled !== 'boolean';
+			testFallback.hidden = !state.active || !!state.test_link;
+			cards.forEach(function(item) {
+				var available = allowed.indexOf(item.slot) >= 0;
+				var active = available && state.active === item.slot;
+				item.card.hidden = !available;
+				item.card.className = 'cs-card' + (active ? ' current' : '');
+				item.badge.className = 'cs-pill' + (active ? ' active' : '');
+				item.badge.textContent = active ? _('Active') : state.active ? _('Standby') : _('Unknown');
+				item.button.className = active ? 'fo-test-button' : 'cs-use';
+				item.button.disabled = pending || !!state.busy || !!state.error || !state.modem || !available || (active && !state.test_link);
+				item.button.textContent = active ? _('Test SIM %s').format(item.slot) : _('Use SIM %s').format(item.slot);
+			});
+		}
+
+		function applyStatus(result, requested) {
+			state = Object.assign({ supported: false, active: '', slots: [], modem: requested || '', modems: state.modems || [] }, result);
+			state.slots = Array.isArray(state.slots) ? state.slots.map(String) : [];
+			state.modems = Array.isArray(state.modems) ? state.modems : [];
+			dom.content(modem, state.modems.map(function(item) {
+				return E('option', { 'value': item.id }, [item.label || item.id]);
+			}));
+			chooser.hidden = state.modems.length < 2;
+			modem.value = state.modem;
+			repaint();
+		}
+
+		function showStatus() {
+			if (state.error)
+				show(state.error, true);
+			else if (state.busy)
+				show(_('Another SIM operation is in progress. Refresh when it finishes.'));
+			else if (!state.modem)
+				show(_('No cellular modem is available.'));
+			else if (!state.supported || !state.slots.length)
+				show(_('This modem does not report switchable SIM slots.'));
+			else
+				show('');
+		}
+
+		async function refreshStatus(requested) {
+			if (pending)
+				return;
+			pending = true;
+			repaint();
+			show(_('Checking SIM status…'));
+			try {
+				applyStatus(await readStatus(requested), requested);
+			} catch (error) {
+				applyStatus({ error: _('SIM status is temporarily unavailable.') }, requested);
+			} finally {
+				pending = false;
+				repaint();
+				showStatus();
+			}
+		}
+
+		async function select(slot) {
+			if (pending || state.busy || state.error || !state.supported || !state.modem || state.active === slot || state.slots.indexOf(slot) === -1)
+				return;
+			var selectedModem = state.modem;
+			var outcome;
+			pending = true;
+			repaint();
+			show(_('Switching to SIM %s…').format(slot));
+			try {
+				outcome = await switchSlot(selectedModem, slot);
+			} catch (error) {
+				outcome = { success: false, error: _('Could not switch SIM slots.') };
+			}
+
+			try {
+				var status = await readStatus(selectedModem);
+				if (status.error && outcome.active && !status.active)
+					status.active = outcome.active;
+				applyStatus(status, selectedModem);
+			} catch (error) {
+				applyStatus(Object.assign({}, state, { active: outcome.active || '', supported: false,
+					error: _('SIM status is temporarily unavailable.') }), selectedModem);
+			} finally {
+				pending = false;
+				repaint();
+			}
+
+			if (!outcome.success)
+				show(outcome.error || _('Could not switch SIM slots.'), true);
+			else if (!state.error && state.active === slot)
+				show(_('SIM %s is active.').format(slot));
+			else
+				show(_('The switch completed, but SIM status could not be confirmed. Refresh to check.'), true);
+		}
+
+		async function changeFailover(enabled) {
+			if (pending || state.busy || state.error || !state.modem || typeof state.failover_enabled !== 'boolean')
+				return;
+			var selectedModem = state.modem;
+			var error;
+			pending = true;
+			repaint();
+			show(_('Saving Automatic SIM Failover…'));
+			try {
+				var outcome = await setFailover(selectedModem, enabled ? '1' : '0');
+				if (!outcome.success)
+					error = outcome.error || _('Could not save Automatic SIM Failover.');
+			} catch (failure) {
+				error = _('Could not save Automatic SIM Failover.');
+			}
+			try {
+				applyStatus(await readStatus(selectedModem), selectedModem);
+			} catch (failure) {
+				error = error || _('The setting could not be confirmed. Refresh to check.');
+			} finally {
+				pending = false;
+				repaint();
+			}
+			if (error || state.error)
+				show(error || state.error, true);
+			else if (state.failover_enabled !== enabled)
+				show(_('The setting could not be confirmed. Refresh to check.'), true);
+			else
+				show(state.failover_enabled ? _('Automatic SIM Failover is on.') : _('Automatic SIM Failover is off.'));
+		}
+
+		function resultFor(results, role) {
+			return (results || []).filter(function(result) { return result.role === role; })
+				.sort(function(a, b) { return b.timestamp - a.timestamp; })[0];
+		}
+
+		function speed(value) {
+			return Number.isFinite(value) ? _('%s Mbps').format(value.toFixed(1)) : '—';
+		}
+
+		async function test(slot) {
+			if (pending || state.busy || state.error || state.active !== slot || !state.test_link)
+				return;
+			var selectedModem = state.modem;
+			var role = state.test_link;
+			pending = true;
+			repaint();
+			show(_('Starting M-Lab test for SIM %s…').format(slot));
+			try {
+				var current = await readStatus(selectedModem);
+				applyStatus(current, selectedModem);
+				if (current.error || current.busy || current.active !== slot || current.test_link !== role)
+					throw new Error(_('The active cellular connection changed. Check SIM status and try again.'));
+				var before = (await linkStatus()).link_tests || {};
+				if (before.running)
+					throw new Error(_('A speed test is already running.'));
+				var previous = resultFor(before.results, role);
+				var outcome = await startLinkTest(role, '1');
+				if (!outcome.success)
+					throw new Error(outcome.error || _('Could not start the M-Lab test.'));
+
+				var observed = false;
+				for (var attempt = 0; attempt < 55; attempt++) {
+					await new Promise(function(resolve) { setTimeout(resolve, 2000); });
+					if (!root.isConnected)
+						return;
+					var report = (await linkStatus()).link_tests || {};
+					var progress = resultFor(report.results, role);
+					var running = report.running && report.role === role;
+					if (running)
+						observed = true;
+					if (!progress || (!observed && previous && progress.timestamp === previous.timestamp))
+						continue;
+					if (!running && progress.phase === 'completed') {
+						var after = await readStatus(selectedModem);
+						applyStatus(after, selectedModem);
+						if (after.error || after.active !== slot || after.test_link !== role)
+							throw new Error(_('The active SIM could not be confirmed after the test. See the link result in Speeds.'));
+						show(_('SIM %s measured %s down and %s up on M-Lab.').format(slot,
+							speed(progress.download_mbps), speed(progress.upload_mbps)));
+						return;
+					}
+					if (!running && progress.phase === 'failed')
+						throw new Error(progress.error || _('The M-Lab test failed.'));
+					if (!running && progress.phase === 'cancelled') {
+						show(_('M-Lab test cancelled.'));
+						return;
+					}
+					show(progress.phase === 'download' ? _('Measuring download…') :
+						progress.phase === 'upload' ? _('Measuring upload…') : _('Finding an M-Lab server…'));
+				}
+				show(_('The test is taking longer than expected. Open M-Lab in Speeds to check its result.'));
+			} catch (error) {
+				show(error.message || _('Could not check the M-Lab test.'), true);
+			} finally {
+				pending = false;
+				repaint();
+			}
+		}
+
+		function confirmTest(slot) {
+			ui.showModal(_('Run M-Lab speed test?'), [
+				E('p', {}, [_('This test uses cellular data. M-Lab publishes the results and your public IP address.')]),
+				E('p', {}, [E('a', { 'href': 'https://www.measurementlab.net/privacy/', 'target': '_blank',
+					'rel': 'noopener noreferrer' }, [_('M-Lab privacy policy')])]),
+				E('div', { 'class': 'right' }, [
+					E('button', { 'type': 'button', 'class': 'btn', 'click': function() { ui.hideModal(); } }, [_('Cancel')]),
+					' ',
+					E('button', { 'type': 'button', 'class': 'btn cbi-button-apply', 'click': function() {
+						ui.hideModal();
+						test(slot);
+					} }, [_('Run M-Lab Test')])
+				])
+			]);
+		}
+
+		refresh.addEventListener('click', function() { refreshStatus(state.modem || ''); });
+		modem.addEventListener('change', function() { refreshStatus(modem.value); });
+		failoverToggle.addEventListener('change', function() { changeFailover(failoverToggle.checked); });
+		applyStatus(initial, '');
+		showStatus();
+
+		var root = E('div', { 'class': 'cs-page chester-ios' }, [
+			E('style', {}, [css]),
+			E('link', { 'rel': 'stylesheet', 'href': L.resource('chester-ui/ios.css') + '?v=20261124-3' }),
+			E('div', { 'class': 'cs-head' }, [
+				E('div', {}, [E('h2', { 'class': 'ios-title' }, [_('SIM Selection')]),
+					E('p', { 'class': 'cs-muted' }, [_('Switching SIMs temporarily interrupts cellular service.')])]),
+				refresh
+			]),
+			chooser, notice, E('div', { 'class': 'cs-grid' }, cards.map(function(item) { return item.card; })),
+			failoverPanel, testFallback
+		]);
+		return root;
+	},
+
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null
 });

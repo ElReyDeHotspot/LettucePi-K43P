@@ -1,0 +1,27 @@
+{
+  "base": "BIN71",
+  "kernel_unchanged": true,
+  "compared": 3295,
+  "added": [
+    "usr/libexec/chester-qmodem-sim"
+  ],
+  "removed": [
+    "etc/config/chester_sim",
+    "etc/init.d/chester_sim",
+    "etc/rc.d/K09chester_sim",
+    "etc/rc.d/S99chester_sim",
+    "usr/libexec/chester-sim-config",
+    "usr/libexec/chester-sim-status-at",
+    "usr/sbin/chester-simd"
+  ],
+  "changed": [
+    "etc/chester-version",
+    "usr/libexec/chester-engine",
+    "usr/share/qmodem/modem_monitor.sh",
+    "usr/share/rpcd/acl.d/luci-app-chester-sim.json",
+    "usr/share/rpcd/ucode/chester.sim",
+    "usr/share/ucode/luci/template/header.ut",
+    "www/luci-static/resources/view/lettucepi/mlab.js",
+    "www/luci-static/resources/view/misectel-modem/sim.js"
+  ]
+}

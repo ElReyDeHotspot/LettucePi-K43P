@@ -1,15 +1,11 @@
 # K43P BIN firmware
 
-Current full firmware: **BIN70**.
+Current full firmware: **BIN72**.
 
-[Download BIN70](70-2026-12-08-ChesterK43P-25.12.bin) · [Changelog](../CHANGELOG.md)
+[Download BIN72](72-2026-12-08-ChesterK43P-25.12.bin) · [Changelog](../CHANGELOG.md)
 
-SHA-256: `59c0fadb28071539f85fab1ad8a611ccc689bf5e791ad2c3a09b8de720634949`
+SHA-256: `4928ca42f345b1eb7013e2b8d8949edf989383e7d846333ea6edca6bd2934087`
 
-Repairs Zapret2 executable permissions that prevented the daemon and IP-set
-helper from starting. Compared with BIN69: 21 files change from 0644 to0755,
-plus build identity. Runtime contents and kernel volume are unchanged.
-OpenWrt.org/Chester feed repairs are retained. ARM daemon version probe passed;
-BIN70 has not been physically flash/boot tested.
+BIN72 replaces the resident SIM monitor with native QModem controls. SIM Selection includes Automatic SIM Failover and M-Lab. The APN page owns the per-SIM settings.
 
-BIN69 and all older published image paths remain available.
+The K43P bench booted BIN72 after a clean flash. The vendor kernel is byte-identical to BIN69 and BIN70.

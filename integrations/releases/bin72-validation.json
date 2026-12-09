@@ -1,0 +1,22 @@
+{
+  "product": "K43P",
+  "revision": 72,
+  "build": "20261209025056",
+  "image": "72-2026-12-08-ChesterK43P-25.12.bin",
+  "size": 29491200,
+  "sha256": "4928ca42f345b1eb7013e2b8d8949edf989383e7d846333ea6edca6bd2934087",
+  "vendor_kernel_sha256": "a6bea13d20daaf2c12033246e71365305466c28ec0afb9f9e4db10433d4c286e",
+  "packed_comparison_verified": true,
+  "mandatory_prepare_rootfs_used": true,
+  "signed_app_baseline_verified": true,
+  "native_sim_tests_passed": true,
+  "ndt7_arm_help_verified": true,
+  "chester_sim_removed": true,
+  "native_qmodem_factory_config_preserved": true,
+  "physical_boot_tested": true,
+  "published": false,
+  "bench_clean_flash": true,
+  "protected_partitions_unchanged": true,
+  "native_sim_boot_verified": true,
+  "mlab_entrypoint_verified": true
+}

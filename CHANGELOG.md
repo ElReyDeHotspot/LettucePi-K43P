@@ -1,5 +1,12 @@
 # Changelog
 
+## BIN72 — December 8, 2026
+
+- Use native QModem for SIM selection, per-slot APNs and automatic SIM failover. Remove the background Chester SIM daemon.
+- Retain M-Lab testing on the active SIM, instant TTL/HL controls, the Reboot heading fix and Network → Statistics.
+- Verify the packed image, matching vendor kernel and clean bench boot. Factory SIM failover starts off.
+
+
 ## BIN70 — December 8, 2026
 
 - Fix Zapret2 firmware permissions: set the ELF daemon and interpreter entry

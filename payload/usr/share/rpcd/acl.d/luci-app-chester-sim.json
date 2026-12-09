@@ -1,0 +1,7 @@
+{
+  "luci-app-chester-sim": {
+    "description": "Read and select native QModem SIM slots",
+    "read": { "ubus": { "chester.sim": ["status"] } },
+    "write": { "ubus": { "chester.sim": ["switch", "set_failover"] } }
+  }
+}
