@@ -1,11 +1,11 @@
 # K43P BIN firmware
 
-Current full firmware: **BIN72**.
+Current full firmware is **BIN74 Lite**.
 
-[Download BIN72](72-2026-12-08-ChesterK43P-25.12.bin) · [Changelog](../CHANGELOG.md)
+[Download BIN74 Lite](74-2026-12-10-ChesterK43P-Lite-25.12.bin) · [Changelog](../CHANGELOG.md)
 
-SHA-256: `4928ca42f345b1eb7013e2b8d8949edf989383e7d846333ea6edca6bd2934087`
+SHA-256 is `832c8d628c5ea2064918a0c75d0f2f0f4af73eb23207b0a6b3d3febc0957de9d`.
 
-BIN72 replaces the resident SIM monitor with native QModem controls. SIM Selection includes Automatic SIM Failover and M-Lab. The APN page owns the per-SIM settings.
+BIN74 Lite is 25.75 MiB. Chester Mods includes a Wireless Offload switch. WED is enabled by default. The updater distinguishes a busy cellular operation, insufficient temporary storage and low RAM.
 
-The K43P bench booted BIN72 after a clean flash. The vendor kernel is byte-identical to BIN69 and BIN70.
+In bench testing, the stock BIN69 updater could reboot back into BIN69 after losing the sysupgrade connection under low available RAM with Tailscale and WED running. BIN74 Lite boot and settings retention were verified after a bench-only handoff workaround. See the [upgrade guide](../UPGRADING.md) for full firmware updates.

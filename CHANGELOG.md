@@ -1,5 +1,12 @@
 # Changelog
 
+## BIN74 Lite — December 10, 2026
+
+- Reduce the base firmware to 25.75 MiB. Remove the bundled browser terminal, tcpdump, ZeroTier and Zapret2.
+- Add Chester Mods → Wireless Offload. WED remains enabled by default.
+- Report cellular operations in progress, insufficient space in /tmp and low RAM separately. Show available and required memory and services paused for the update.
+- Bench-verified boot, retained settings, manual SIM selection and automatic SIM failover. The stock BIN69 updater can lose its staged image during the sysupgrade handoff under low available RAM.
+
 ## BIN72 — December 8, 2026
 
 - Use native QModem for SIM selection, per-slot APNs and automatic SIM failover. Remove the background Chester SIM daemon.

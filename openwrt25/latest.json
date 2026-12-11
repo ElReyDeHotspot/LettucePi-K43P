@@ -1,11 +1,11 @@
 {
   "version": "25.12",
-  "built": "2026-12-09T02:50Z",
-  "build": "20261209025056",
-  "bin": "72",
-  "sha256": "4928ca42f345b1eb7013e2b8d8949edf989383e7d846333ea6edca6bd2934087",
-  "size": "29491200",
+  "built": "2026-12-11T04:36Z",
+  "build": "20261211043606",
+  "bin": "74",
+  "sha256": "832c8d628c5ea2064918a0c75d0f2f0f4af73eb23207b0a6b3d3febc0957de9d",
+  "size": "27000832",
   "family": "Immortal-Chester-25",
-  "url": "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/BIN/72-2026-12-08-ChesterK43P-25.12.bin",
-  "notes": "Uses native QModem for SIM selection, APNs and SIM failover. Removes the resident Chester SIM monitor. Retains M-Lab and the TTL/HL, Reboot header and Network Statistics fixes. Clean-boot tested on the K43P bench."
+  "url": "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/BIN/74-2026-12-10-ChesterK43P-Lite-25.12.bin",
+  "notes": "25.75 MiB Lite image for Chester K43P. Adds a WED control and clearer updater messages for busy cellular settings, insufficient temporary storage and low RAM. WED defaults to enabled. Boot and settings retention verified on the bench. The stock BIN69 updater can reboot back to BIN69 during a low-RAM install with Tailscale and WED active."
 }
