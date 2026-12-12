@@ -67,7 +67,7 @@ fetch_release(){
     [ "${#SIZE}" -le 8 ] && [ "$SIZE" -ge 1000000 ] && [ "$SIZE" -le 33554432 ] || die "image size outside the K43P release limit"
     file=${URL##*/}
     case "$file" in *[!A-Za-z0-9._-]*) die "invalid image filename" ;; esac
-    case "$file" in "$BIN"-*-ChesterK43P-25.12.bin) ;; *) die "image filename does not match this K43P release" ;; esac
+    case "$file" in "$BIN"-*-ChesterK43P-25.12.bin|"$BIN"-*-ChesterK43P-Lite-25.12.bin) ;; *) die "image filename does not match this K43P release" ;; esac
     case "$URL" in
         "$RAW_BASE/main/BIN/$file") image_dir=BIN ;;
         "$RAW_BASE/main/ChesterK43P-Bin/$file") image_dir=ChesterK43P-Bin ;;
