@@ -1,11 +1,16 @@
 # Changelog
 
-## BIN75 Lite — December 12, 2026
+## BIN75 — December 12, 2026
 
 - Add ZeroTier immediately below Tailscale in Chester Mods. The page is built in and installs the ZeroTier package on request.
 - Restore Software package listings from the Chester GitHub and OpenWrt repositories.
 - Verify boot, settings retention and the ZeroTier install button on the K43P bench. The image remains 25.75 MiB.
 - Publish the matching signed app baseline alongside both OTA manifests.
+
+### BIN75 App Update 2
+
+- Refresh ZeroTier and 4K Video in Chester Mods. 4K Video opens the installed dashboard directly.
+- Fix DNS resolution in the cellular streaming speed test and the LuCI login permission warning.
 
 ## BIN74 Lite — December 10, 2026
 
