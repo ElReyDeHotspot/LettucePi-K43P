@@ -1,11 +1,11 @@
 {
   "version": "25.12",
-  "built": "2026-12-11T04:36Z",
-  "build": "20261211043606",
-  "bin": "74",
-  "sha256": "832c8d628c5ea2064918a0c75d0f2f0f4af73eb23207b0a6b3d3febc0957de9d",
+  "built": "2026-12-12T04:56Z",
+  "build": "20261212045649",
+  "bin": "75",
+  "sha256": "2fd3b4c87a17e02c2d28f69d06607626309d1bc01faf5a1a8c17ef594c9196c1",
   "size": "27000832",
   "family": "Immortal-Chester-25",
-  "url": "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/BIN/74-2026-12-10-ChesterK43P-Lite-25.12.bin",
-  "notes": "25.75 MiB Lite image for Chester K43P. Adds a WED control and clearer updater messages for busy cellular settings, insufficient temporary storage and low RAM. WED defaults to enabled. Boot and settings retention verified on the bench. The stock BIN69 updater can reboot back to BIN69 during a low-RAM install with Tailscale and WED active."
+  "url": "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/BIN/75-2026-12-11-ChesterK43P-Lite-25.12.bin",
+  "notes": "Adds ZeroTier below Tailscale in Chester Mods, with installation on request. Restores the Software package catalog for Chester GitHub and OpenWrt feeds. The image remains 25.75 MiB. Bench-verified boot and settings retention. The BIN69 updater can still fail during a low-RAM sysupgrade handoff."
 }

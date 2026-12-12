@@ -1,5 +1,12 @@
 # Changelog
 
+## BIN75 Lite — December 12, 2026
+
+- Add ZeroTier immediately below Tailscale in Chester Mods. The page is built in and installs the ZeroTier package on request.
+- Restore Software package listings from the Chester GitHub and OpenWrt repositories.
+- Verify boot, settings retention and the ZeroTier install button on the K43P bench. The image remains 25.75 MiB.
+- Publish the matching signed app baseline alongside both OTA manifests.
+
 ## BIN74 Lite — December 10, 2026
 
 - Reduce the base firmware to 25.75 MiB. Remove the bundled browser terminal, tcpdump, ZeroTier and Zapret2.
