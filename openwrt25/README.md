@@ -1,8 +1,8 @@
 # Upgrade your Chester K43P to OpenWrt 25
 
-Your router downloads, verifies, and installs the current firmware itself.
-Allow about five minutes. The installer resolves the latest published BIN on every
-run; the manifest, image and flash writer are fetched from the same Git commit.
+This command downloads, verifies, and installs BIN75 (OpenWrt 25.12).
+Allow about five minutes. The installer, firmware manifest, image, and flash
+writer all come from the same Git commit.
 
 ---
 
@@ -34,7 +34,7 @@ accepting it.
 ## Step 2 — Paste this one line
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/refs/heads/main/openwrt25/install.sh | sh
+commit=cef4fd92b7de2d4445d58b42d1e1a74d4d8f10cb; installer=$(mktemp /tmp/k43p-install.XXXXXX) && curl -fsSL "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/$commit/openwrt25/install.sh" -o "$installer" && sed -i -e '/^    ref=\$(curl /d' -e "s/^    RELEASE_REF=.*/    RELEASE_REF=$commit/" -e 's/-ChesterK43P-25\.12\.bin)/-ChesterK43P-25.12.bin|"$BIN"-*-ChesterK43P-Lite-25.12.bin)/' "$installer" && sh "$installer"
 ```
 
 ## Step 3 — Type YES
