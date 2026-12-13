@@ -1,5 +1,6 @@
 # Upgrade your Chester K43P to OpenWrt 25
 
+Use the same command for factory OpenWrt 21.02-SNAPSHOT **2.4.0 and 2.6.0**.
 Your router downloads, verifies, and installs the current firmware itself.
 Allow about five minutes. The installer resolves the latest published BIN on every
 run; the manifest, image and flash writer are fetched from the same Git commit.
@@ -34,8 +35,10 @@ accepting it.
 ## Step 2 — Paste this one line
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/refs/heads/main/openwrt25/install.sh | sh
+installer=$(mktemp /tmp/k43p-install.XXXXXX) && curl -fsSL "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/openwrt25/install.sh?cb=$(date +%s)" -o "$installer" && sh "$installer"
 ```
+
+To verify the latest download without flashing, append ` --dry-run` to the line.
 
 ## Step 3 — Type YES
 

@@ -1,28 +1,27 @@
 # OpenWrt 21 → Chester Upgrade
 
-Upgrade a **factory-stock Chester K43P** from OpenWrt 21 to the current Chester
-build. Run the command below on the router over SSH.
+Upgrade a **factory-stock Chester K43 or K43P** from OpenWrt 21.02-SNAPSHOT
+**2.4.0 or 2.6.0** to the latest published Chester OpenWrt 25 build.
 
 ---
 
 ## 1. Factory-stock OpenWrt 21
 
-One line, on the router, over SSH:
+Use a LAN port and make sure the router has internet access. Paste this line
+into the router's root SSH shell. **Confirming erases settings and overwrites
+both firmware banks.**
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/openwrt25/install.sh | sh
+installer=$(mktemp /tmp/k43p-install.XXXXXX) && curl -fsSL "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/openwrt25/install.sh?cb=$(date +%s)" -o "$installer" && sh "$installer"
 ```
 
-When prompted, type **`YES` (ALL CAPS)** before it writes anything. Anything
-else cancels the installation.
+Each run reads the [release manifest](openwrt25/latest.json) from the current
+`main` commit and verifies the image and flash writer from that same commit.
+Append ` --dry-run` to check the download without flashing.
 
-That script does four things that matter, and **all four are required**:
-
-1. downloads the image and checks **size and sha256** before touching flash
-2. **replaces `/lib/upgrade/platform.sh` with the correct flash writer**
-3. `sysupgrade -n`
-4. our writer puts the image in **both banks**
-
+Type **`YES`** at the prompt to install. Anything else cancels before the
+installer replaces `/lib/upgrade/platform.sh` and runs `sysupgrade -n`.
+Keep the router powered until it restarts.
 
 ---
 
@@ -39,10 +38,8 @@ That script does four things that matter, and **all four are required**:
 
 ## 3. If it goes wrong
 
-The unit has two banks and the bootloader falls back to the good one, so a
-failed flash leaves you with a working router on an older image rather than a
-brick. Get in over SSH and try again — checking that the writer was actually
-staged before you do.
+Both banks are overwritten, so the previous firmware is unavailable as a
+fallback. Recovery after an interrupted flash may require TFTP or serial access.
 
 Verify a download by hand at any time:
 
@@ -51,8 +48,8 @@ sha256sum /tmp/your-image.bin
 wc -c    < /tmp/your-image.bin
 ```
 
-against the `sha256` and `size` in
-[`openwrt25/next.json`](openwrt25/next.json).
+Compare the results with `sha256` and `size` in
+[`openwrt25/latest.json`](openwrt25/latest.json) for the same BIN and build.
 
 Already running a Chester build? Use **System Update** under **Overview**. See
 [UPGRADING.md](UPGRADING.md) for both upgrade paths.

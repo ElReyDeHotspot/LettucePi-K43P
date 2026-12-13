@@ -1,34 +1,33 @@
 # Upgrading a Chester M10K43 | M10K43P
 
-The factory OpenWrt 21 migration was originally tested on a real M10K43|M10K43P (With Chester Tech Logo on the top left)
-running OpenWrt 21.02-SNAPSHOT 2.4.0 | 2.6.0. The command in Path A installs
-BIN75 (OpenWrt 25.12).
+Use Path A for factory OpenWrt 21.02-SNAPSHOT **2.4.0 or 2.6.0** on a
+Chester M10K43 or M10K43P. If you already have a Chester build with
+System Update, use Path B.
 
 ---
 
 ## 1. Path A — factory stock OpenWrt 21
 
-Paste this single line into the router's SSH shell to install BIN75.
+The same command installs the latest published OpenWrt 25 build from either
+factory revision. Connect to a LAN port, make sure the router has internet
+access, then paste this line into the router's root SSH shell.
+
+**Confirming the installation erases settings and overwrites both firmware
+banks.** Save anything you need before continuing.
 
 ```sh
-commit=cef4fd92b7de2d4445d58b42d1e1a74d4d8f10cb; installer=$(mktemp /tmp/k43p-install.XXXXXX) && curl -fsSL "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/$commit/openwrt25/install.sh" -o "$installer" && sed -i -e '/^    ref=\$(curl /d' -e "s/^    RELEASE_REF=.*/    RELEASE_REF=$commit/" -e 's/-ChesterK43P-25\.12\.bin)/-ChesterK43P-25.12.bin|"$BIN"-*-ChesterK43P-Lite-25.12.bin)/' "$installer" && sh "$installer"
+installer=$(mktemp /tmp/k43p-install.XXXXXX) && curl -fsSL "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/openwrt25/install.sh?cb=$(date +%s)" -o "$installer" && sh "$installer"
 ```
 
-The command fetches the installer, firmware manifest, image, and flash writer
-from the same Git commit. It checks the image size, SHA-256, and UBI headers
-before requesting confirmation.
+Each run downloads the installer from `main`. It resolves the current commit
+once and uses that commit for the [release manifest](openwrt25/latest.json),
+firmware image, and flash writer. The installer shows the selected BIN and build,
+checks the size, SHA-256, and UBI headers, and validates the writer.
 
-**This is a clean OpenWrt 21 → 25 migration: settings are erased and both firmware
-banks are overwritten.** When prompted, type **`YES` (ALL CAPS)** to continue.
-Anything else cancels before the flash writer is replaced or firmware is written.
-
-That script does four things that matter, and **all four are required**:
-
-1. downloads the image and checks **size and sha256** before touching flash
-2. **replaces `/lib/upgrade/platform.sh` with ours** (see below — this is the
-   step everyone misses)
-3. `sysupgrade -n`
-4. our writer puts the image in **both banks**
+To run the checks without flashing, append ` --dry-run` to the line above.
+For installation, type **`YES`** at the prompt. Anything else cancels.
+Only after confirmation does the installer replace `/lib/upgrade/platform.sh`
+and run `sysupgrade -n` to write both banks.
 
 ---
 
@@ -101,8 +100,9 @@ sha256sum /tmp/your-image.bin
 wc -c    < /tmp/your-image.bin
 ```
 
-For the BIN75 migration image, compare the results with the `sha256` and `size`
-in the [pinned BIN75 manifest](https://github.com/ElReyDeHotspot/LettucePi-K43P/blob/cef4fd92b7de2d4445d58b42d1e1a74d4d8f10cb/openwrt25/latest.json).
+For Path A, compare the results with `sha256` and `size` in the
+[migration manifest](openwrt25/latest.json). Check that the BIN and build
+match the ones shown by the installer.
 For an OTA firmware download, use [the OTA manifest](openwrt25/next.json).
 
 ---
@@ -118,7 +118,7 @@ including security fixes.** We recommend staying on the current Chester
 firmware. See [OpenWrt's official support notice](https://openwrt.org/releases/21.02/start).
 
 A downgrade would require a compatible full firmware image and a validated
-flash procedure, with settings erased and the router configured again. The
-upgrade installer above installs OpenWrt 25.12 BIN75. Factory reset also does not restore OpenWrt 21, because
-the migration overwrites both firmware banks.
+flash procedure, with settings erased and the router configured again.
+A factory reset cannot restore OpenWrt 21 because the migration overwrites
+both firmware banks.
 

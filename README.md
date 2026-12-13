@@ -22,27 +22,27 @@ by hand.
 | Firmware | LettucePi with the preserved vendor ImmortalWrt kernel |
 | Default LAN address | `192.168.100.1` |
 
-Current full firmware: **[BIN72](BIN/72-2026-12-08-ChesterK43P-25.12.bin)** (28.125 MiB). [BIN folder](BIN/) · [Changelog](CHANGELOG.md).
+[Latest factory migration build](openwrt25/latest.json) · [BIN folder](BIN/) · [Changelog](CHANGELOG.md)
 
 ## Updating
 
 **Already on OpenWrt 25?** Nothing to type. Go to **System → Settings → System
 Update** and click once. Settings are kept.
 
-### Stale router
+### Factory OpenWrt 21 or a router without System Update
 
-If the router has **no System Update page** — every build before
-`20260824232739` shipped without one — it cannot update itself. SSH in and paste
-one line:
+For factory **2.4.0 and 2.6.0**, use the same command to install the latest
+published OpenWrt 25 build. Older routers without System Update can also use
+this clean installation path. **Confirming erases settings and overwrites both
+firmware banks.** Paste this line into the router's root SSH shell.
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/openwrt25/install.sh | sh
+installer=$(mktemp /tmp/k43p-install.XXXXXX) && curl -fsSL "https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/main/openwrt25/install.sh?cb=$(date +%s)" -o "$installer" && sh "$installer"
 ```
 
-It installs OpenWrt 25: checks the download, tells you what the install erases,
-and asks you to type `YES` before writing anything. This **erases settings** —
-it is the recovery path, not the routine one. Once a router is on a build with
-the System Update page, it never needs this again.
+The installer checks the download and shows the selected BIN and build.
+Type `YES` at the prompt to install. Anything else cancels. Append
+` --dry-run` to the command to check the download without flashing.
 
 **[Read the upgrade guide first](UPGRADING.md)** — it covers which routers can
 upgrade in place, which need the one-liner, and what a firmware change erases.
@@ -62,21 +62,15 @@ upgrade in place, which need the one-liner, and what a firmware change erases.
 | `openwrt25/platform.sh` | The flash method, for installing by hand |
 | [`ChesterK43P-Bin/`](ChesterK43P-Bin/README.md) | ImmortalWrt image archive, with checksums |
 
-Firmware is served straight out of this repository over `raw.githubusercontent`,
-not from GitHub Releases — so a router needs nothing but `wget` to fetch it.
+The installer uses `curl` to resolve the current `main` commit through the
+GitHub API and download the manifest, firmware, and writer from that commit.
 
 ## Update manifests
 
-Routers running ImmortalWrt check for updates themselves. Two manifests, so a
-router is only ever offered a build it can install safely:
-
-| | Read by | Flashes with |
-|---|---`openwrt25/next.json` names the current image. Every router reads it and
-every router takes one hop to current.
-
-`openwrt25/latest.json` names the same image. It is kept only so a router
-old enough to still read it lands on the current build rather than a dead
-end. There is no longer a stepping stone between them.
+The factory installer reads [`openwrt25/latest.json`](openwrt25/latest.json).
+Publish the new image and update that manifest together to change the build
+installed by the one-liner. System Update uses
+[`openwrt25/next.json`](openwrt25/next.json).
 
 The directory is still called `openwrt25/` because that path is baked into
 every deployed router's updater. Renaming it would break them all.
