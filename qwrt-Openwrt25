@@ -1,0 +1,126 @@
+#!/bin/sh
+# Isolated QWRT 23.05.0 R25.8.1 migration to Chester K43P Lite BIN75.
+# Experimental. Tested with simulated hardware only. Run in a root terminal.
+# Optional --dry-run verifies hardware and downloads without staging a writer.
+# A confirmed install erases settings and both banks. No automatic confirmation.
+set -u
+umask 077
+
+fail() { printf '\n[STOP] %s\n' "$*" >&2; exit 1; }
+
+check_hash() {
+    digest=$(sha256sum "$1") || fail "Cannot read $1"
+    [ "${digest%% *}" = "$2" ] || fail "SHA-256 mismatch on $1"
+}
+
+check_bank() {
+    m=/sys/class/mtd/$1
+    [ "$(cat "$m/name")" = "$2" ] || fail "Unexpected $1 name"
+    [ "$(cat "$m/type")" = nand ] || fail "$2 is not NAND"
+    [ "$(cat "$m/size")" = 58720256 ] || fail "$2 must be 56 MiB"
+    [ "$(cat "$m/erasesize")" = 131072 ] || fail "$2 erase size mismatch"
+    [ "$(cat "$m/writesize")" = 2048 ] || fail "$2 page size mismatch"
+    [ "$(cat "$m/offset")" = "$3" ] || fail "Cannot verify $2 offset"
+    [ "$(awk -v label="\"$2\"" '$4==label {print $1}' /proc/mtd)" = "$1:" ] ||
+        fail "Missing, duplicate or misplaced $2 partition"
+}
+
+check_device() {
+    board=$(cat /tmp/sysinfo/board_name) || fail "Cannot read board"
+    model=$(cat /tmp/sysinfo/model) || fail "Cannot read model"
+    printf 'Detected %s / %s\n' "$board" "$model"
+    [ "$board" = feiyan,m01k43 ] && [ "$model" = M01K43P ] ||
+        fail "This installer is only for feiyan,m01k43 with model M01K43P"
+    (
+        . /etc/openwrt_release || exit 1
+        [ "${DISTRIB_RELEASE:-}" = 23.05.0 ] &&
+        [ "${DISTRIB_REVISION:-}" = R25.8.1 ] &&
+        [ "${DISTRIB_TARGET:-}" = mediatek/filogic ] &&
+        [ "${DISTRIB_DESCRIPTION% }" = QWRT ]
+    ) || fail "Expected QWRT 23.05.0 R25.8.1 on mediatek/filogic"
+    tr '\000' '\n' < /proc/device-tree/compatible | grep -qx 'mediatek,mt7981' ||
+        fail "Cannot verify MT7981 from /proc/device-tree/compatible"
+    dmesg | grep -qi 'NMBM.*successfully attached' ||
+        fail "Cannot confirm NAND bad-block management in the boot log"
+    check_bank mtd7 ubi 0
+    check_bank mtd8 ubi2 58720256
+    echo "Verified QWRT, MT7981 and both 56 MiB NAND partitions."
+}
+
+main() {
+    dry=0
+    case "$#:${1-}" in
+        0:) ;;
+        1:--dry-run) dry=1 ;;
+        *) fail "Only --dry-run is supported as an option" ;;
+    esac
+    printf '%s\n' "Experimental QWRT migration to Chester K43P Lite 25.12 BIN75" \
+        "This migration has not been verified on physical QWRT hardware."
+    [ "$(id -u)" = 0 ] || fail "Run in a root terminal"
+    for tool in curl sysupgrade ubiformat ubidetach sha256sum /bin/mount /bin/umount; do
+        command -v "$tool" >/dev/null || fail "Missing $tool"
+    done
+    check_device
+    platform=/lib/upgrade/platform.sh
+    [ -f "$platform" ] && [ ! -L "$platform" ] || fail "Unexpected platform writer"
+    [ ! -e "/tmp/root$platform" ] && [ ! -L "/tmp/root$platform" ] || fail "Stale upgrade staging detected"
+    image=/tmp/snand-ubi.bin
+    [ ! -e "$image" ] && [ ! -L "$image" ] || fail "A staged firmware image already exists in /tmp"
+    free=$(df -k /tmp | awk 'NR==2 {print $4}')
+    [ "$free" -ge 30464 ] || fail "Need at least 30464 KiB free in /tmp"
+    tmp=$(mktemp -d /tmp/k43p-qwrt.XXXXXX) || fail "Cannot create temporary directory"
+    trap 'rm -f "$tmp/image" "$tmp/writer"; rmdir "$tmp"' EXIT
+
+    # Use the matching published image and two-bank writer from a single commit.
+    base=https://raw.githubusercontent.com/ElReyDeHotspot/LettucePi-K43P/7aa77cb344e2e4fddb166b986564768af5c2185b
+    imgsha=2fd3b4c87a17e02c2d28f69d06607626309d1bc01faf5a1a8c17ef594c9196c1
+    writer_sha=81b2dbb066c11a3b3bc697810baff256d286a0ceb4a85244b26d35919ea62cc0
+    echo "Downloading BIN75 (25.75 MiB) and the matching writer..."
+    curl -fsSL --connect-timeout 20 --max-time 300 "$base/BIN/75-2026-12-11-ChesterK43P-Lite-25.12.bin" -o "$tmp/image" ||
+        fail "Could not download BIN75"
+    [ "$(wc -c < "$tmp/image")" -eq 27000832 ] || fail "Unexpected image size"
+    check_hash "$tmp/image" "$imgsha"
+    [ "$(dd if="$tmp/image" bs=4 count=1 2>/dev/null)" = 'UBI#' ] &&
+    [ "$(dd if="$tmp/image" bs=4 skip=32768 count=1 2>/dev/null)" = 'UBI#' ] ||
+        fail "Missing UBI headers at 128 KiB spacing"
+    curl -fsSL --connect-timeout 20 --max-time 60 "$base/openwrt25/platform.sh" -o "$tmp/writer" ||
+        fail "Could not download the writer"
+    check_hash "$tmp/writer" "$writer_sha"
+    sh -n "$tmp/writer" || fail "Writer syntax error"
+    echo "Verified both SHA-256 digests, image size, UBI headers and writer syntax."
+    if [ "$dry" = 1 ]; then
+        echo "Dry run complete. No writer staged or flash attempted."
+        return 0
+    fi
+
+    printf '\n%s\n' "This erases ALL settings and BOTH firmware banks. No backup or fallback." \
+        "Recovery may require TFTP or serial access. Keep power connected." \
+        "After reboot, reconnect on a LAN port at 192.168.100.1."
+    printf 'Type YES to install BIN75, or press Enter to cancel: '
+    IFS= read -r answer < /dev/tty || fail "Interactive terminal required"
+    [ "$answer" = YES ] || { echo "Cancelled. No flash attempted."; return 0; }
+
+    # Expose the verified writer temporarily. Do not overwrite the QWRT file.
+    check_device
+    check_hash "$tmp/image" "$imgsha"
+    check_hash "$tmp/writer" "$writer_sha"
+    [ ! -e "$image" ] && [ ! -L "$image" ] || fail "Another upgrade is in progress"
+    mv "$tmp/image" "$image" || fail "Cannot stage firmware"
+    /bin/mount -o bind "$tmp/writer" "$platform" || {
+        rm -f "$image"
+        fail "Could not stage the writer"
+    }
+    trap '/bin/umount "$platform" || echo "Could not unmount the writer. Do not start another upgrade."; rm -f "$image" "$tmp/writer"; rmdir "$tmp"' EXIT
+    check_hash "$platform" "$writer_sha"
+    check_hash "/proc/1/root$platform" "$writer_sha"
+    check_hash "$image" "$imgsha"
+    check_hash "/proc/1/root$image" "$imgsha"
+    sysupgrade -T -n "$image" || fail "QWRT rejected the image. Do not force it."
+    echo "Starting clean install. Do not interrupt power."
+    sync
+    # On success procd takes over. Keep the image and mount alive for stage 2.
+    trap - EXIT
+    exec sysupgrade -n "$image"
+}
+
+main "$@"
